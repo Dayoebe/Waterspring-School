@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MediaAsset;
+use App\Models\MemoryBookEntry;
 use App\Models\ParentRecord;
 use App\Models\User;
 use App\Support\ContentVisibility;
@@ -18,6 +19,11 @@ class MediaAccessService
             return false;
         }
         if ($viewer->id === $asset->uploaded_by || $viewer->can('moderate community content')) {
+            return true;
+        }
+        if ($viewer->can('view memory book') && MemoryBookEntry::query()->where('media_asset_id', $asset->id)
+            ->where('editorial_status', 'selected')->where('approval_status', 'approved')
+            ->whereHas('edition', fn ($query) => $query->where('school_id', $viewer->school_id)->whereIn('status', ['published', 'archived']))->exists()) {
             return true;
         }
         if ($asset->usage_area === 'portfolio' && $viewer->can('manage student portfolio') && $asset->subject_user_id) {

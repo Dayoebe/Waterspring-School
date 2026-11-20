@@ -60,6 +60,10 @@ class PermissionMatrix
             'manage intervention rules',
             'generate intervention alerts',
             'manage intervention alerts',
+            'view memory book',
+            'manage memory book',
+            'approve memory book',
+            'view operations health centre',
 
             'read teacher',
             'read staff directory',
@@ -227,6 +231,8 @@ class PermissionMatrix
             'award house points',
             'manage house challenges',
             'access intervention alerts',
+            'view memory book',
+            'manage memory book',
             'read parent',
             'read school resources',
 
@@ -304,6 +310,7 @@ class PermissionMatrix
             'view own portfolio',
             'submit own portfolio',
             'view house points',
+            'view memory book',
         ];
 
         $parent = [
@@ -337,6 +344,8 @@ class PermissionMatrix
             'view child growth timeline',
             'view child portfolio',
             'view house points',
+            'view memory book',
+            'consent memory book',
         ];
 
         $basicUser = [
@@ -469,6 +478,11 @@ class PermissionMatrix
             'manage intervention rules',
             'generate intervention alerts',
             'manage intervention alerts',
+            'view memory book',
+            'manage memory book',
+            'approve memory book',
+            'consent memory book',
+            'view operations health centre',
 
             'read parent',
             'create parent',

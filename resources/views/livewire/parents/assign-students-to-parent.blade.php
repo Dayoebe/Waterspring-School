@@ -65,6 +65,7 @@
                                     'can_view_growth_timeline' => 'Growth timeline',
                                     'receives_digest' => 'Digest',
                                     'can_consent_events' => 'Event consent',
+                                    'can_consent_memory_book' => 'Memory book consent',
                                 ] as $field => $label)
                                     <button type="button" wire:click="toggleAuthority({{ $student->id }}, '{{ $field }}')"
                                             class="rounded-lg border px-2 py-2 font-semibold {{ $student->pivot->{$field} ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-500' }}">
@@ -111,6 +112,7 @@
             <div class="space-y-2 text-sm text-slate-700">
                 <label class="flex items-center gap-2"><input type="checkbox" wire:model="receivesDigest" class="rounded text-sky-700"> Receive weekly digest when enabled</label>
                 <label class="flex items-center gap-2"><input type="checkbox" wire:model="canConsentEvents" class="rounded text-sky-700"> May provide event consent</label>
+                <label class="flex items-center gap-2"><input type="checkbox" wire:model="canConsentMemoryBook" class="rounded text-sky-700"> May consent to memory book inclusion</label>
             </div>
             @error('relationshipType') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
         </div>

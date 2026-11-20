@@ -605,6 +605,13 @@ class Menu extends Component
                 'route' => 'house-points.index',
                 'permissions' => ['view house points'],
             ],
+            [
+                'type' => 'menu-item',
+                'text' => 'School Memory Book',
+                'icon' => 'fas fa-book-open',
+                'route' => 'memory-books.index',
+                'permissions' => ['view memory book'],
+            ],
         ];
     }
 
@@ -791,6 +798,13 @@ class Menu extends Component
     {
         return [
             ['header' => 'Leadership & Administration'],
+            [
+                'type' => 'menu-item',
+                'text' => 'Operations Health Centre',
+                'icon' => 'fas fa-heart-pulse',
+                'route' => 'operations-health.index',
+                'permissions' => ['view operations health centre'],
+            ],
             [
                 'text' => 'Reports & Analytics',
                 'icon' => 'fas fa-chart-pie',

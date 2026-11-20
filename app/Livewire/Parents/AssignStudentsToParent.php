@@ -43,6 +43,8 @@ class AssignStudentsToParent extends Component
 
     public bool $canConsentEvents = false;
 
+    public bool $canConsentMemoryBook = false;
+
     protected $queryString = ['search'];
 
     public function mount($parent)
@@ -118,6 +120,7 @@ class AssignStudentsToParent extends Component
             'canViewPortfolio' => ['boolean'],
             'canViewGrowthTimeline' => ['boolean'],
             'canConsentEvents' => ['boolean'],
+            'canConsentMemoryBook' => ['boolean'],
         ]);
 
         $student = User::role('student')
@@ -145,6 +148,7 @@ class AssignStudentsToParent extends Component
             'can_view_portfolio' => $this->canViewPortfolio,
             'can_view_growth_timeline' => $this->canViewGrowthTimeline,
             'can_consent_events' => $this->canConsentEvents,
+            'can_consent_memory_book' => $this->canConsentMemoryBook,
         ]);
 
         session()->flash('success', 'Student assigned successfully');
@@ -160,7 +164,7 @@ class AssignStudentsToParent extends Component
     {
         $allowed = [
             'receives_digest', 'can_view_academics', 'can_view_attendance',
-            'can_view_portfolio', 'can_view_growth_timeline', 'can_consent_events',
+            'can_view_portfolio', 'can_view_growth_timeline', 'can_consent_events', 'can_consent_memory_book',
         ];
         abort_unless(in_array($field, $allowed, true), 422);
 

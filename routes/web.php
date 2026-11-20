@@ -77,6 +77,8 @@ use App\Livewire\Gallery\ManageGallery;
 use App\Livewire\Houses\HousePointsHub;
 use App\Livewire\Interventions\SmartInterventionHub;
 use App\Livewire\Media\ManageMediaLibrary;
+use App\Livewire\MemoryBooks\MemoryBookStudio;
+use App\Livewire\Operations\OperationsHealthCentre;
 use App\Livewire\Parents\AssignStudentsToParent;
 use App\Livewire\Parents\ManageParents;
 use App\Livewire\Parents\ManageWeeklyDigest;
@@ -300,6 +302,14 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/dashboard/intervention-alerts', SmartInterventionHub::class)
         ->middleware('permission:access intervention alerts')
         ->name('interventions.index');
+
+    Route::get('/school-memory-book', MemoryBookStudio::class)
+        ->middleware('permission:view memory book')
+        ->name('memory-books.index');
+
+    Route::get('/dashboard/operations-health', OperationsHealthCentre::class)
+        ->middleware('permission:view operations health centre')
+        ->name('operations-health.index');
 
     Route::get('/recognitions/face-of-the-week', ManageRecognitions::class)
         ->middleware('permission:read student recognition')

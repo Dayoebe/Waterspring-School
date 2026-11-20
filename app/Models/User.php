@@ -210,7 +210,7 @@ class User extends Authenticatable
             ->withPivot([
                 'relationship_type', 'is_primary_contact', 'receives_digest',
                 'can_view_academics', 'can_view_attendance', 'can_view_portfolio', 'can_view_growth_timeline',
-                'can_consent_events', 'active_from', 'active_until', 'verified_at', 'verified_by',
+                'can_consent_events', 'can_consent_memory_book', 'active_from', 'active_until', 'verified_at', 'verified_by',
             ])
             ->withTimestamps();
     }
@@ -227,7 +227,7 @@ class User extends Authenticatable
             ->withPivot([
                 'relationship_type', 'is_primary_contact', 'receives_digest',
                 'can_view_academics', 'can_view_attendance', 'can_view_portfolio', 'can_view_growth_timeline',
-                'can_consent_events', 'active_from', 'active_until', 'verified_at', 'verified_by',
+                'can_consent_events', 'can_consent_memory_book', 'active_from', 'active_until', 'verified_at', 'verified_by',
             ])
             ->withTimestamps();
     }
