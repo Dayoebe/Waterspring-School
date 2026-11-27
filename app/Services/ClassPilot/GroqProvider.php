@@ -5,6 +5,7 @@ namespace App\Services\ClassPilot;
 use App\Services\ClassPilot\Contracts\AiProvider;
 use App\Services\ClassPilot\Exceptions\ClassPilotException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 class GroqProvider implements AiProvider
@@ -30,12 +31,14 @@ class GroqProvider implements AiProvider
             throw new ClassPilotException('ClassPilot AI is not configured. An administrator must add the Groq API key.');
         }
 
+        $attempts = max(1, (int) config('class-pilot.retries') + 1);
+
         try {
             $response = Http::acceptJson()
                 ->asJson()
                 ->withToken((string) config('class-pilot.api_key'))
                 ->timeout((int) config('class-pilot.timeout'))
-                ->retry((int) config('class-pilot.retries'), 400, throw: false)
+                ->retry($attempts, 750, fn ($exception) => $this->shouldRetry($exception), throw: false)
                 ->post(rtrim((string) config('class-pilot.base_url'), '/').'/chat/completions', [
                     'model' => $this->model(),
                     'messages' => [
@@ -53,11 +56,14 @@ class GroqProvider implements AiProvider
             $message = match ($response->status()) {
                 401, 403 => 'The configured Groq API key is invalid or not authorised. An administrator must replace it.',
                 404 => 'The configured Groq model is unavailable. An administrator must select a supported model.',
+                400, 422 => 'The AI had trouble formatting its response, even after retrying. Please try once more.',
+                408, 424, 498, 500, 502, 503, 504 => 'The AI service is temporarily unavailable after an automatic retry. Please try again shortly.',
+                413 => 'The AI request is too large. An administrator must reduce the configured curriculum context size.',
                 429 => 'The AI service request limit has been reached. Please wait and try again.',
                 default => 'The AI service could not complete this request.',
             };
 
-            throw new ClassPilotException($message);
+            throw new ClassPilotException($message, $response->status());
         }
 
         $text = $response->json('choices.0.message.content');
@@ -71,5 +77,18 @@ class GroqProvider implements AiProvider
         }
 
         return $decoded;
+    }
+
+    private function shouldRetry(mixed $exception): bool
+    {
+        if ($exception instanceof ConnectionException) {
+            return true;
+        }
+
+        if (! $exception instanceof RequestException) {
+            return false;
+        }
+
+        return in_array($exception->response->status(), [400, 408, 422, 424, 429, 498, 500, 502, 503, 504], true);
     }
 }

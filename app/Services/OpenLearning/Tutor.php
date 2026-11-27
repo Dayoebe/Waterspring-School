@@ -186,11 +186,14 @@ class Tutor
 
             return $response;
         } catch (ClassPilotException $exception) {
-            $this->recordUsage($state, $topic, $feature, 'failed', $prompt, [], $started, class_basename($exception));
+            $errorCode = $exception->getCode() >= 400
+                ? 'provider_http_'.$exception->getCode()
+                : class_basename($exception);
+            $this->recordUsage($state, $topic, $feature, 'failed', $prompt, [], $started, $errorCode);
             Log::warning('Open Learning AI request failed', [
                 'feature' => $feature,
                 'session_hash' => hash('sha256', (string) $state['id']),
-                'error' => class_basename($exception),
+                'error' => $errorCode,
             ]);
             throw $exception;
         }

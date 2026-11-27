@@ -5,6 +5,7 @@ namespace App\Services\ClassPilot;
 use App\Services\ClassPilot\Contracts\AiProvider;
 use App\Services\ClassPilot\Exceptions\ClassPilotException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 class GeminiProvider implements AiProvider
@@ -31,11 +32,12 @@ class GeminiProvider implements AiProvider
         }
 
         $url = rtrim((string) config('class-pilot.base_url'), '/').'/models/'.rawurlencode($this->model()).':generateContent';
+        $attempts = max(1, (int) config('class-pilot.retries') + 1);
 
         try {
             $response = Http::acceptJson()
                 ->timeout((int) config('class-pilot.timeout'))
-                ->retry((int) config('class-pilot.retries'), 400, throw: false)
+                ->retry($attempts, 750, fn ($exception) => $this->shouldRetry($exception), throw: false)
                 ->withQueryParameters(['key' => config('class-pilot.api_key')])
                 ->post($url, [
                     'systemInstruction' => ['parts' => [['text' => $system]]],
@@ -53,11 +55,14 @@ class GeminiProvider implements AiProvider
             $message = match ($response->status()) {
                 403 => 'The configured Gemini project is not authorised to generate content. An administrator must review the API project access or contact Gemini support.',
                 404 => 'The configured Gemini model is unavailable. An administrator must select a supported model.',
+                400, 422 => 'The AI had trouble formatting its response, even after retrying. Please try once more.',
+                408, 424, 498, 500, 502, 503, 504 => 'The AI service is temporarily unavailable after an automatic retry. Please try again shortly.',
+                413 => 'The AI request is too large. An administrator must reduce the configured curriculum context size.',
                 429 => 'The AI service is busy. Please wait and try again.',
                 default => 'The AI service could not complete this request.',
             };
 
-            throw new ClassPilotException($message);
+            throw new ClassPilotException($message, $response->status());
         }
 
         $text = $response->json('candidates.0.content.parts.0.text');
@@ -71,5 +76,18 @@ class GeminiProvider implements AiProvider
         }
 
         return $decoded;
+    }
+
+    private function shouldRetry(mixed $exception): bool
+    {
+        if ($exception instanceof ConnectionException) {
+            return true;
+        }
+
+        if (! $exception instanceof RequestException) {
+            return false;
+        }
+
+        return in_array($exception->response->status(), [400, 408, 422, 424, 429, 498, 500, 502, 503, 504], true);
     }
 }

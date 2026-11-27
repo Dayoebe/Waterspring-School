@@ -34,8 +34,11 @@ class Manager
 
             return $response;
         } catch (ClassPilotException $exception) {
-            $this->record($user, $feature, 'failed', $prompt, '', $started, class_basename($exception));
-            Log::warning('ClassPilot request failed', ['user_id' => $user->id, 'school_id' => $user->school_id, 'feature' => $feature, 'error' => class_basename($exception)]);
+            $errorCode = $exception->getCode() >= 400
+                ? 'provider_http_'.$exception->getCode()
+                : class_basename($exception);
+            $this->record($user, $feature, 'failed', $prompt, '', $started, $errorCode);
+            Log::warning('ClassPilot request failed', ['user_id' => $user->id, 'school_id' => $user->school_id, 'feature' => $feature, 'error' => $errorCode]);
             throw $exception;
         }
     }
