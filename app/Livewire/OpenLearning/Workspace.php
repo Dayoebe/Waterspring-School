@@ -97,6 +97,7 @@ class Workspace extends Component
 
         $this->phase = 'lesson';
         $this->generateSection($state, $topic, $store, $tutor);
+        $this->reveal('lesson-section');
     }
 
     public function continueLesson(CurriculumCatalog $catalog, SessionStore $store, Tutor $tutor): void
@@ -108,6 +109,7 @@ class Workspace extends Component
         if ($current >= count($state['section_plan'] ?? [])) {
             $store->put($state);
             $this->notice = 'Lesson complete. Review any section, explore beyond the classroom, or take an assessment.';
+            $this->reveal('learning-workspace');
 
             return;
         }
@@ -116,11 +118,13 @@ class Workspace extends Component
         $store->put($state);
         if (isset($state['sections'][(string) $state['current_section']])) {
             $this->notice = null;
+            $this->reveal('lesson-section');
 
             return;
         }
 
         $this->generateSection($state, $topic, $store, $tutor);
+        $this->reveal('lesson-section');
     }
 
     public function previousSection(SessionStore $store): void
@@ -132,6 +136,7 @@ class Workspace extends Component
         $state['current_section'] = max(1, (int) $state['current_section'] - 1);
         $store->put($state);
         $this->notice = null;
+        $this->reveal('lesson-section');
     }
 
     public function retryCurrentSection(CurriculumCatalog $catalog, SessionStore $store, Tutor $tutor): void
@@ -142,6 +147,7 @@ class Workspace extends Component
         }
 
         $this->generateSection($state, $topic, $store, $tutor);
+        $this->reveal('lesson-section');
     }
 
     public function revisitSection(int $section, SessionStore $store): void
@@ -154,6 +160,7 @@ class Workspace extends Component
         $store->put($state);
         $this->phase = 'lesson';
         $this->notice = null;
+        $this->reveal('lesson-section');
     }
 
     public function changeStyle(string $style, SessionStore $store): void
@@ -239,12 +246,14 @@ class Workspace extends Component
     public function assessmentPrevious(): void
     {
         $this->assessmentIndex = max(0, $this->assessmentIndex - 1);
+        $this->reveal('assessment-question');
     }
 
     public function assessmentNext(SessionStore $store): void
     {
         $count = count(data_get($store->current(), 'assessment.questions', []));
         $this->assessmentIndex = min(max(0, $count - 1), $this->assessmentIndex + 1);
+        $this->reveal('assessment-question');
     }
 
     public function submitAssessment(string $token, CurriculumCatalog $catalog, SessionStore $store, AssessmentMarker $marker): void
@@ -431,6 +440,11 @@ class Workspace extends Component
         } catch (ClassPilotException $exception) {
             $this->error = $exception->getMessage();
         }
+    }
+
+    private function reveal(string $targetId): void
+    {
+        $this->dispatch('open-learning-content-ready', targetId: $targetId);
     }
 
     private function syncFromState(array $state): void
