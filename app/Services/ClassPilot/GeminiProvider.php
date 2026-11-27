@@ -25,7 +25,7 @@ class GeminiProvider implements AiProvider
         return filled(config('class-pilot.api_key'));
     }
 
-    public function generate(string $system, string $prompt): array
+    public function generate(string $system, string $prompt, ?array $schema = null): array
     {
         if (! $this->configured()) {
             throw new ClassPilotException('ClassPilot AI is not configured. An administrator must add the Gemini API key.');

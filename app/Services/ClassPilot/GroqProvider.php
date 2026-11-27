@@ -25,7 +25,7 @@ class GroqProvider implements AiProvider
         return filled(config('class-pilot.api_key'));
     }
 
-    public function generate(string $system, string $prompt): array
+    public function generate(string $system, string $prompt, ?array $schema = null): array
     {
         if (! $this->configured()) {
             throw new ClassPilotException('ClassPilot AI is not configured. An administrator must add the Groq API key.');
@@ -46,7 +46,7 @@ class GroqProvider implements AiProvider
                         ['role' => 'user', 'content' => $prompt],
                     ],
                     'temperature' => 0.35,
-                    'response_format' => ['type' => 'json_object'],
+                    'response_format' => $this->responseFormat($schema),
                 ]);
         } catch (ConnectionException $exception) {
             throw new ClassPilotException('ClassPilot could not reach the AI service. Please try again later.', 0, $exception);
@@ -90,5 +90,28 @@ class GroqProvider implements AiProvider
         }
 
         return in_array($exception->response->status(), [400, 408, 422, 424, 429, 498, 500, 502, 503, 504], true);
+    }
+
+    private function responseFormat(?array $schema): array
+    {
+        $strictModels = [
+            'openai/gpt-oss-20b',
+            'openai/gpt-oss-120b',
+            'qwen/qwen3.8-27b',
+            'meta-models/muse-spark-open',
+        ];
+
+        if ($schema === null || ! in_array($this->model(), $strictModels, true)) {
+            return ['type' => 'json_object'];
+        }
+
+        return [
+            'type' => 'json_schema',
+            'json_schema' => [
+                'name' => 'class_pilot_response',
+                'strict' => true,
+                'schema' => $schema,
+            ],
+        ];
     }
 }
