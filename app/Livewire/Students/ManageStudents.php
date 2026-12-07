@@ -257,7 +257,7 @@ class ManageStudents extends Component
             'name' => 'required|string|max:255',
             'username' => Username::rules(required: true),
             'email' => 'nullable|email|unique:users,email',
-            'password' => 'nullable|string|min:8',
+            'password' => 'nullable|string',
             'gender' => 'nullable|in:male,female',
             'my_class_id' => 'nullable|exists:my_classes,id',
             'section_id' => 'nullable|exists:sections,id',
