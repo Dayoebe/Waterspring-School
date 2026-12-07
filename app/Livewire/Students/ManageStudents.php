@@ -437,13 +437,21 @@ class ManageStudents extends Component
 
         $this->validate([
             'name' => 'required|string|max:255',
-            'username' => Username::rules((int) $this->studentId),
-            'email' => 'required|email|unique:users,email,'.$this->studentId,
-            'password' => 'nullable|string|min:8',
-            'my_class_id' => 'required|exists:my_classes,id',
-            'gender' => 'required|in:male,female',
+            'username' => Username::rules((int) $this->studentId, required: true),
+            'email' => 'nullable|email|unique:users,email,'.$this->studentId,
+            'password' => 'nullable|string',
+            'my_class_id' => 'nullable|exists:my_classes,id',
+            'section_id' => 'nullable|exists:sections,id',
+            'gender' => 'nullable|in:male,female',
             'birthday' => 'nullable|date|before:today',
             'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'blood_group' => 'nullable|string|max:100',
+            'religion' => 'nullable|string|max:100',
+            'nationality' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
+            'admission_date' => 'nullable|date',
             'parent_id' => 'nullable|integer',
             'profile_photo' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
         ]);
@@ -469,16 +477,18 @@ class ManageStudents extends Component
             }
         }
 
-        $classExistsForSchool = MyClass::where('id', $this->my_class_id)
-            ->whereHas('classGroup', function ($query) {
-                $query->where('school_id', auth()->user()->school_id);
-            })
-            ->exists();
+        if ($this->my_class_id) {
+            $classExistsForSchool = MyClass::where('id', $this->my_class_id)
+                ->whereHas('classGroup', function ($query) {
+                    $query->where('school_id', auth()->user()->school_id);
+                })
+                ->exists();
 
-        if (! $classExistsForSchool) {
-            $this->addError('my_class_id', 'Selected class does not belong to your current school.');
+            if (! $classExistsForSchool) {
+                $this->addError('my_class_id', 'Selected class does not belong to your current school.');
 
-            return;
+                return;
+            }
         }
 
         if ($this->section_id) {
@@ -498,19 +508,19 @@ class ManageStudents extends Component
 
         DB::transaction(function () use ($student) {
             $studentData = [
-                'name' => $this->name,
+                'name' => trim($this->name),
                 'username' => $this->username,
-                'email' => $this->email,
-                'email_is_placeholder' => str_ends_with(strtolower(trim($this->email)), '.admission.local'),
-                'gender' => $this->gender,
+                'email' => filled($this->email) ? trim($this->email) : null,
+                'email_is_placeholder' => filled($this->email) && str_ends_with(strtolower(trim($this->email)), '.admission.local'),
+                'gender' => $this->gender ?: null,
                 'birthday' => $this->birthday ?: null,
-                'phone' => $this->phone,
-                'address' => $this->address,
-                'blood_group' => $this->blood_group,
-                'religion' => $this->religion,
-                'nationality' => $this->nationality,
-                'state' => $this->state,
-                'city' => $this->city,
+                'phone' => filled($this->phone) ? trim($this->phone) : null,
+                'address' => filled($this->address) ? trim($this->address) : null,
+                'blood_group' => filled($this->blood_group) ? trim($this->blood_group) : null,
+                'religion' => filled($this->religion) ? trim($this->religion) : null,
+                'nationality' => filled($this->nationality) ? trim($this->nationality) : null,
+                'state' => filled($this->state) ? trim($this->state) : null,
+                'city' => filled($this->city) ? trim($this->city) : null,
             ];
 
             if (filled($this->password)) {
@@ -541,22 +551,28 @@ class ManageStudents extends Component
                 $oldClassId = $student->studentRecord->my_class_id;
 
                 $student->studentRecord->update([
-                    'my_class_id' => $this->my_class_id,
+                    'my_class_id' => $this->my_class_id ?: null,
                     'section_id' => $this->section_id ?: null,
-                    'admission_date' => $this->admission_date ?: $student->studentRecord->admission_date,
+                    'admission_date' => $this->admission_date ?: null,
                 ]);
 
                 if ($oldClassId != $this->my_class_id) {
                     $currentAcademicYear = auth()->user()->school->academicYear;
                     if ($currentAcademicYear) {
-                        DB::table('academic_year_student_record')
+                        $academicYearPlacement = DB::table('academic_year_student_record')
                             ->where('student_record_id', $student->studentRecord->id)
-                            ->where('academic_year_id', $currentAcademicYear->id)
-                            ->update([
+                            ->where('academic_year_id', $currentAcademicYear->id);
+
+                        if ($this->my_class_id) {
+                            $academicYearPlacement->updateOrInsert([], [
                                 'my_class_id' => $this->my_class_id,
                                 'section_id' => $this->section_id ?: null,
                                 'updated_at' => now(),
+                                'created_at' => now(),
                             ]);
+                        } else {
+                            $academicYearPlacement->delete();
+                        }
                     }
                 }
             }
