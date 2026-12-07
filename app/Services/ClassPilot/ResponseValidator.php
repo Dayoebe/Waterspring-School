@@ -9,6 +9,10 @@ class ResponseValidator
 {
     public function validate(string $feature, array $response): array
     {
+        if ($feature === 'assignment_questions') {
+            $response = $this->normalizeAssignmentQuestions($response);
+        }
+
         $rules = match ($feature) {
             'lesson' => ['title' => 'required|string|max:200', 'summary' => 'required|string', 'objectives' => 'required|array|min:1', 'sections' => 'required|array|min:1'],
             'assessment' => ['title' => 'required|string|max:200', 'instructions' => 'required|string', 'questions' => 'required|array|min:1', 'questions.*.prompt' => 'required|string', 'questions.*.marks' => 'required|integer|min:1|max:100', 'total_marks' => 'required|integer|min:1'],
@@ -87,6 +91,16 @@ class ResponseValidator
 
         $validator = Validator::make($response, $rules);
         if ($validator->fails()) {
+            if ($feature === 'assignment_questions') {
+                $failedFields = array_keys($validator->failed());
+                $message = collect($failedFields)->contains(fn ($field) => str_contains($field, 'correct_answers'))
+                    ? 'The AI response was missing a usable answer for one or more questions. Nothing was changed; please regenerate.'
+                    : (collect($failedFields)->contains(fn ($field) => str_contains($field, 'prompt'))
+                        ? 'The AI response was missing question text. Nothing was changed; please regenerate.'
+                        : 'The AI response did not contain a complete set of assignment questions. Nothing was changed; please regenerate.');
+                throw new ClassPilotException($message);
+            }
+
             throw new ClassPilotException('The AI response was incomplete or malformed. Nothing was saved; please regenerate it.');
         }
 
@@ -117,5 +131,85 @@ class ResponseValidator
         }
 
         return $response;
+    }
+
+    private function normalizeAssignmentQuestions(array $response): array
+    {
+        $questions = $response['questions'] ?? $response['items'] ?? [];
+        if (is_array($questions) && $questions !== [] && ! array_is_list($questions)) {
+            $questions = [$questions];
+        }
+
+        $normalized = collect(is_array($questions) ? $questions : [])->filter(fn ($question) => is_array($question))->map(function (array $question): array {
+            $type = str_replace(['-', ' '], '_', mb_strtolower(trim((string) ($question['type'] ?? $question['question_type'] ?? 'short_answer'))));
+            $type = match ($type) {
+                'mcq', 'multiplechoice' => 'multiple_choice',
+                'multiple_answer', 'multiple_answers', 'checkbox' => 'multiple_select',
+                'true_or_false', 'truefalse' => 'true_false',
+                'fill_in_blank', 'fill_in_the_blank', 'fillblank' => 'fill_blank',
+                'essay', 'structured', 'higher_order', 'practical' => 'long_essay',
+                default => $type,
+            };
+
+            $rawOptions = $question['options'] ?? $question['choices'] ?? [];
+            $optionLabels = is_array($rawOptions) && ! array_is_list($rawOptions) ? $rawOptions : [];
+            $options = collect(is_array($rawOptions) ? array_values($rawOptions) : [])->map(fn ($option) => trim((string) $option))->filter()->unique()->values();
+            if ($type === 'true_false') {
+                $options = collect(['True', 'False']);
+            } elseif (! in_array($type, ['multiple_choice', 'multiple_select'], true)) {
+                $options = collect();
+            }
+
+            $rawAnswers = $question['correct_answers'] ?? $question['answers'] ?? $question['correct_answer'] ?? $question['answer'] ?? $question['model_answer'] ?? $question['marking_guide'] ?? [];
+            $answers = collect(is_array($rawAnswers) ? $rawAnswers : [$rawAnswers])
+                ->flatten()->map(fn ($answer) => trim((string) $answer))->filter()->values();
+
+            if (in_array($type, ['multiple_choice', 'multiple_select'], true)) {
+                $answers = $answers->map(function (string $answer) use ($options, $optionLabels): string {
+                    if (array_key_exists($answer, $optionLabels)) {
+                        return trim((string) $optionLabels[$answer]);
+                    }
+                    $withoutLabel = preg_replace('/^[A-H][.):-]\s*/i', '', $answer) ?? $answer;
+                    $exact = $options->first(fn ($option) => mb_strtolower($option) === mb_strtolower($answer)
+                        || mb_strtolower($option) === mb_strtolower($withoutLabel));
+                    if ($exact !== null) {
+                        return $exact;
+                    }
+                    if (preg_match('/^[A-H]$/i', $answer) === 1) {
+                        return (string) ($options->get(ord(strtoupper($answer)) - ord('A')) ?? $answer);
+                    }
+
+                    return $answer;
+                })->unique()->values();
+            } elseif ($type === 'true_false') {
+                $answers = $answers->map(fn ($answer) => match (mb_strtolower($answer)) {
+                    'true', 'yes', '1' => 'True',
+                    'false', 'no', '0' => 'False',
+                    default => $answer,
+                })->unique()->values();
+            }
+
+            $explanation = trim((string) ($question['explanation'] ?? $question['rationale'] ?? ''));
+            if ($explanation === '' && $answers->isNotEmpty()) {
+                $explanation = 'Use the model answer as the marking reference.';
+            }
+
+            return [
+                'type' => $type,
+                'prompt' => trim((string) ($question['prompt'] ?? $question['question'] ?? $question['text'] ?? '')),
+                'options' => $options->isEmpty() ? null : $options->all(),
+                'correct_answers' => $answers->all(),
+                'points' => $question['points'] ?? $question['marks'] ?? $question['score'] ?? 1,
+                'explanation' => $explanation,
+                'is_required' => array_key_exists('is_required', $question)
+                    ? filter_var($question['is_required'], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true
+                    : true,
+            ];
+        })->values()->all();
+
+        return [
+            'instructions' => trim((string) ($response['instructions'] ?? $response['instruction'] ?? 'Answer all questions. Show your working where appropriate.')),
+            'questions' => $normalized,
+        ];
     }
 }

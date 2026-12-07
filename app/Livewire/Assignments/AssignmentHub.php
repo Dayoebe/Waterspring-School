@@ -34,6 +34,8 @@ class AssignmentHub extends Component
 
     public bool $showCreate = false;
 
+    public bool $showAiGenerator = false;
+
     public string $title = '';
 
     public string $instructions = '';
@@ -389,7 +391,7 @@ class AssignmentHub extends Component
             ? $this->sendAssignmentNotifications($assignment)
             : ['sent' => 0, 'failed' => 0];
 
-        $this->reset(['title', 'instructions', 'classId', 'subjectId', 'maxScore', 'assignmentFile', 'showCreate', 'questions', 'aiTopic', 'aiNotice', 'editingQuestionIndex']);
+        $this->reset(['title', 'instructions', 'classId', 'subjectId', 'maxScore', 'assignmentFile', 'showCreate', 'showAiGenerator', 'questions', 'aiTopic', 'aiNotice', 'editingQuestionIndex']);
         $this->aiQuestionCount = '5';
         $this->aiDifficulty = 'balanced';
         $this->aiQuestionFormat = 'mixed';
