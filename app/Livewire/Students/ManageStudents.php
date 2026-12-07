@@ -548,31 +548,28 @@ class ManageStudents extends Component
             }
 
             if ($student->studentRecord) {
-                $oldClassId = $student->studentRecord->my_class_id;
-
                 $student->studentRecord->update([
                     'my_class_id' => $this->my_class_id ?: null,
                     'section_id' => $this->section_id ?: null,
                     'admission_date' => $this->admission_date ?: null,
                 ]);
 
-                if ($oldClassId != $this->my_class_id) {
-                    $currentAcademicYear = auth()->user()->school->academicYear;
-                    if ($currentAcademicYear) {
-                        $academicYearPlacement = DB::table('academic_year_student_record')
-                            ->where('student_record_id', $student->studentRecord->id)
-                            ->where('academic_year_id', $currentAcademicYear->id);
+                $currentAcademicYear = auth()->user()->school->academicYear;
+                if ($currentAcademicYear) {
+                    DB::table('academic_year_student_record')
+                        ->where('student_record_id', $student->studentRecord->id)
+                        ->where('academic_year_id', $currentAcademicYear->id)
+                        ->delete();
 
-                        if ($this->my_class_id) {
-                            $academicYearPlacement->updateOrInsert([], [
-                                'my_class_id' => $this->my_class_id,
-                                'section_id' => $this->section_id ?: null,
-                                'updated_at' => now(),
-                                'created_at' => now(),
-                            ]);
-                        } else {
-                            $academicYearPlacement->delete();
-                        }
+                    if ($this->my_class_id) {
+                        DB::table('academic_year_student_record')->insert([
+                            'student_record_id' => $student->studentRecord->id,
+                            'academic_year_id' => $currentAcademicYear->id,
+                            'my_class_id' => $this->my_class_id,
+                            'section_id' => $this->section_id ?: null,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
                     }
                 }
             }
