@@ -95,6 +95,7 @@ class ManageTeachers extends Component
             ->findOrFail($this->teacherId);
 
         $this->authorize('update', [$teacher, 'teacher']);
+        $this->password = '';
 
         $this->fill([
             'name' => $teacher->name,
@@ -118,31 +119,38 @@ class ManageTeachers extends Component
         $this->authorize('create', [User::class, 'teacher']);
         $this->username = Username::normalize($this->username) ?? '';
 
-        $validated = $this->validate([
+        $this->validate([
             'name' => 'required|string|max:255',
-            'username' => Username::rules(),
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:8',
-            'gender' => 'required|in:male,female',
+            'username' => Username::rules(required: true),
+            'email' => 'nullable|email|unique:users,email',
+            'password' => 'nullable|string',
+            'gender' => 'nullable|in:male,female',
             'birthday' => 'nullable|date|before:today',
             'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'blood_group' => 'nullable|string|max:100',
+            'religion' => 'nullable|string|max:100',
+            'nationality' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
         ]);
 
         DB::transaction(function () {
             $user = User::create([
-                'name' => $this->name,
+                'name' => trim($this->name),
                 'username' => $this->username,
-                'email' => $this->email,
-                'password' => bcrypt($this->password),
-                'gender' => $this->gender,
+                'email' => filled($this->email) ? trim($this->email) : null,
+                'password' => filled($this->password) ? bcrypt($this->password) : null,
+                'requires_password_change' => blank($this->password),
+                'gender' => $this->gender ?: null,
                 'birthday' => $this->birthday ?: null,
-                'phone' => $this->phone,
-                'address' => $this->address,
-                'blood_group' => $this->blood_group,
-                'religion' => $this->religion,
-                'nationality' => $this->nationality,
-                'state' => $this->state,
-                'city' => $this->city,
+                'phone' => filled($this->phone) ? trim($this->phone) : null,
+                'address' => filled($this->address) ? trim($this->address) : null,
+                'blood_group' => filled($this->blood_group) ? trim($this->blood_group) : null,
+                'religion' => filled($this->religion) ? trim($this->religion) : null,
+                'nationality' => filled($this->nationality) ? trim($this->nationality) : null,
+                'state' => filled($this->state) ? trim($this->state) : null,
+                'city' => filled($this->city) ? trim($this->city) : null,
                 'school_id' => auth()->user()->school_id,
             ]);
 
@@ -166,31 +174,42 @@ class ManageTeachers extends Component
 
         $this->validate([
             'name' => 'required|string|max:255',
-            'username' => Username::rules((int) $this->teacherId),
-            'email' => 'required|email|unique:users,email,'.$this->teacherId,
-            'gender' => 'required|in:male,female',
+            'username' => Username::rules((int) $this->teacherId, required: true),
+            'email' => 'nullable|email|unique:users,email,'.$this->teacherId,
+            'password' => 'nullable|string',
+            'gender' => 'nullable|in:male,female',
             'birthday' => 'nullable|date|before:today',
             'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'blood_group' => 'nullable|string|max:100',
+            'religion' => 'nullable|string|max:100',
+            'nationality' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
         ]);
 
         DB::transaction(function () use ($teacher) {
             $teacher->update([
-                'name' => $this->name,
+                'name' => trim($this->name),
                 'username' => $this->username,
-                'email' => $this->email,
-                'gender' => $this->gender,
+                'email' => filled($this->email) ? trim($this->email) : null,
+                'email_is_placeholder' => filled($this->email) && str_ends_with(strtolower(trim($this->email)), '.admission.local'),
+                'gender' => $this->gender ?: null,
                 'birthday' => $this->birthday ?: null,
-                'phone' => $this->phone,
-                'address' => $this->address,
-                'blood_group' => $this->blood_group,
-                'religion' => $this->religion,
-                'nationality' => $this->nationality,
-                'state' => $this->state,
-                'city' => $this->city,
+                'phone' => filled($this->phone) ? trim($this->phone) : null,
+                'address' => filled($this->address) ? trim($this->address) : null,
+                'blood_group' => filled($this->blood_group) ? trim($this->blood_group) : null,
+                'religion' => filled($this->religion) ? trim($this->religion) : null,
+                'nationality' => filled($this->nationality) ? trim($this->nationality) : null,
+                'state' => filled($this->state) ? trim($this->state) : null,
+                'city' => filled($this->city) ? trim($this->city) : null,
             ]);
 
             if ($this->password) {
-                $teacher->update(['password' => bcrypt($this->password)]);
+                $teacher->update([
+                    'password' => bcrypt($this->password),
+                    'requires_password_change' => false,
+                ]);
             }
         });
 
