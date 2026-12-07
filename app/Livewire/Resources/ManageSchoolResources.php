@@ -23,6 +23,8 @@ class ManageSchoolResources extends Component
 
     public ?int $editingId = null;
 
+    public bool $showResourceForm = false;
+
     public string $name = '';
 
     public string $code = '';
@@ -75,6 +77,7 @@ class ManageSchoolResources extends Component
     {
         $this->ensureManage();
         $this->cancelForm();
+        $this->showResourceForm = true;
     }
 
     public function edit(int $id): void
@@ -95,6 +98,7 @@ class ManageSchoolResources extends Component
         $this->unitCost = (string) ($item->unit_cost ?? '');
         $this->acquiredOn = $item->acquired_on?->format('Y-m-d') ?? '';
         $this->notes = (string) $item->notes;
+        $this->showResourceForm = true;
     }
 
     public function save(): void
@@ -214,10 +218,18 @@ class ManageSchoolResources extends Component
     public function cancelForm(): void
     {
         $this->reset(['editingId', 'name', 'code', 'category', 'authorOrBrand', 'description', 'coverImagePath', 'location', 'unitCost', 'acquiredOn', 'notes', 'loanResourceId', 'borrowerId', 'dueAt']);
+        $this->showResourceForm = false;
         $this->condition = 'good';
         $this->quantity = 1;
         $this->loanQuantity = 1;
         $this->resetValidation();
+    }
+
+    public function cancelLoan(): void
+    {
+        $this->reset(['loanResourceId', 'borrowerId', 'dueAt']);
+        $this->loanQuantity = 1;
+        $this->resetValidation(['borrowerId', 'loanQuantity', 'dueAt']);
     }
 
     protected function ensureManage(): void

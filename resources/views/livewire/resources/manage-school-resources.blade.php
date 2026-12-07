@@ -12,7 +12,7 @@
     </section>
 
     @can('manage school resources')
-    @if($editingId !== null || ($name === '' && $code === '' && $loanResourceId === null))
+    @if($showResourceForm)
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 class="text-lg font-bold text-slate-950">{{ $editingId ? 'Edit resource' : 'Add resource' }}</h2>
         <form wire:submit="save" class="mt-4 grid gap-4 md:grid-cols-3">
@@ -27,7 +27,7 @@
             <div><label class="mb-1 block text-sm font-semibold">Unit cost</label><input type="number" min="0" step="0.01" wire:model="unitCost" class="w-full rounded-xl border-slate-300"></div>
             <div><label class="mb-1 block text-sm font-semibold">Acquired</label><input type="date" wire:model="acquiredOn" class="w-full rounded-xl border-slate-300"></div>
             <div class="md:col-span-3"><label class="mb-1 block text-sm font-semibold">Notes</label><textarea wire:model="notes" rows="2" class="w-full rounded-xl border-slate-300"></textarea></div>
-            <div class="md:col-span-3 flex justify-end gap-2"><button type="button" wire:click="cancelForm" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Clear</button><button class="rounded-xl bg-sky-700 px-5 py-2 text-sm font-bold text-white">Save</button></div>
+            <div class="md:col-span-3 flex justify-end gap-2"><button type="button" wire:click="cancelForm" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Cancel</button><button class="rounded-xl bg-sky-700 px-5 py-2 text-sm font-bold text-white">Save</button></div>
         </form>
     </section>
     @endif
@@ -41,7 +41,18 @@
 
     @can('manage school resources')
     @if($loanResourceId)
-    <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5"><h2 class="font-bold text-emerald-950">Issue resource</h2><form wire:submit="issue" class="mt-3 grid gap-3 md:grid-cols-4"><select wire:model="borrowerId" class="rounded-xl border-emerald-300"><option value="">Select borrower</option>@foreach($borrowers as $borrower)<option value="{{ $borrower->id }}">{{ $borrower->name }}</option>@endforeach</select><input type="number" min="1" wire:model="loanQuantity" class="rounded-xl border-emerald-300"><input type="date" wire:model="dueAt" class="rounded-xl border-emerald-300"><button class="rounded-xl bg-emerald-700 px-4 py-2 font-bold text-white">Confirm issue</button></form>@error('borrowerId')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror @error('loanQuantity')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</section>
+    <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="issue-resource-title" x-data x-on:keydown.escape.window="$wire.cancelLoan()" wire:key="issue-resource-modal-{{ $loanResourceId }}">
+        <button type="button" class="absolute inset-0 cursor-default" wire:click="cancelLoan" aria-label="Close issue resource dialog"></button>
+        <section class="relative z-10 w-full max-w-3xl rounded-2xl border border-emerald-200 bg-white p-5 shadow-2xl sm:p-6">
+            <div class="flex items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-wide text-emerald-700">Resource checkout</p><h2 id="issue-resource-title" class="mt-1 text-xl font-black text-slate-950">Confirm issue</h2></div><button type="button" wire:click="cancelLoan" class="rounded-lg p-2 text-xl leading-none text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div>
+            <form wire:submit="issue" class="mt-5 grid gap-4 md:grid-cols-3">
+                <label><span class="mb-1 block text-sm font-semibold">Borrower</span><select wire:model="borrowerId" class="w-full rounded-xl border-slate-300"><option value="">Select borrower</option>@foreach($borrowers as $borrower)<option value="{{ $borrower->id }}">{{ $borrower->name }}</option>@endforeach</select>@error('borrowerId')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</label>
+                <label><span class="mb-1 block text-sm font-semibold">Quantity</span><input type="number" min="1" wire:model="loanQuantity" class="w-full rounded-xl border-slate-300">@error('loanQuantity')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</label>
+                <label><span class="mb-1 block text-sm font-semibold">Due date</span><input type="date" wire:model="dueAt" class="w-full rounded-xl border-slate-300">@error('dueAt')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</label>
+                <div class="flex justify-end gap-2 md:col-span-3"><button type="button" wire:click="cancelLoan" class="rounded-xl border border-slate-300 px-4 py-2 font-bold text-slate-700">Cancel</button><button class="rounded-xl bg-emerald-700 px-5 py-2 font-bold text-white" wire:loading.attr="disabled"><span wire:loading.remove wire:target="issue">Confirm issue</span><span wire:loading wire:target="issue">Issuing…</span></button></div>
+            </form>
+        </section>
+    </div>
     @endif
     @if($activeLoans->isNotEmpty())<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 class="text-lg font-bold">Active loans & allocations</h2><div class="mt-3 divide-y divide-slate-100">@foreach($activeLoans as $loan)<div class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p class="font-semibold">{{ $loan->resource->name }} <span class="text-slate-400">× {{ $loan->quantity }}</span></p><p class="text-xs text-slate-500">{{ $loan->borrower->name }} · Due {{ $loan->due_at?->format('j M Y') ?? 'not set' }}</p></div><button wire:click="returnLoan({{ $loan->id }})" class="rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700">Record return</button></div>@endforeach</div></section>@endif
     @endcan
