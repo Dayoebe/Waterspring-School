@@ -144,7 +144,6 @@ class ManageStudents extends Component
             $this->loadStudentForEdit();
         } elseif ($this->mode === 'create') {
             $this->resetForm();
-            $this->admission_date = now()->format('Y-m-d');
         }
     }
 
@@ -205,7 +204,6 @@ class ManageStudents extends Component
             $this->loadStudentForEdit();
         } elseif ($mode === 'create') {
             $this->resetForm();
-            $this->admission_date = now()->format('Y-m-d');
         }
     }
 
@@ -257,15 +255,22 @@ class ManageStudents extends Component
 
         $validated = $this->validate([
             'name' => 'required|string|max:255',
-            'username' => Username::rules(),
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:8',
-            'gender' => 'required|in:male,female',
-            'my_class_id' => 'required|exists:my_classes,id',
+            'username' => Username::rules(required: true),
+            'email' => 'nullable|email|unique:users,email',
+            'password' => 'nullable|string|min:8',
+            'gender' => 'nullable|in:male,female',
+            'my_class_id' => 'nullable|exists:my_classes,id',
             'section_id' => 'nullable|exists:sections,id',
             'birthday' => 'nullable|date|before:today',
             'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'blood_group' => 'nullable|string|max:100',
+            'religion' => 'nullable|string|max:100',
+            'nationality' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
             'profile_photo' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
+            'admission_number' => 'nullable|string|max:100|unique:student_records,admission_number',
             'admission_date' => 'nullable|date',
             'parent_id' => 'nullable|integer',
         ]);
@@ -279,16 +284,18 @@ class ManageStudents extends Component
             return;
         }
 
-        $classExistsForSchool = MyClass::where('id', $this->my_class_id)
-            ->whereHas('classGroup', function ($query) {
-                $query->where('school_id', auth()->user()->school_id);
-            })
-            ->exists();
+        if ($this->my_class_id) {
+            $classExistsForSchool = MyClass::where('id', $this->my_class_id)
+                ->whereHas('classGroup', function ($query) {
+                    $query->where('school_id', auth()->user()->school_id);
+                })
+                ->exists();
 
-        if (! $classExistsForSchool) {
-            $this->addError('my_class_id', 'Selected class does not belong to your current school.');
+            if (! $classExistsForSchool) {
+                $this->addError('my_class_id', 'Selected class does not belong to your current school.');
 
-            return;
+                return;
+            }
         }
 
         if ($this->section_id) {
@@ -308,19 +315,20 @@ class ManageStudents extends Component
 
         DB::transaction(function () {
             $userData = [
-                'name' => $this->name,
+                'name' => trim($this->name),
                 'username' => $this->username,
-                'email' => $this->email,
-                'password' => bcrypt($this->password),
-                'gender' => $this->gender,
+                'email' => filled($this->email) ? trim($this->email) : null,
+                'password' => filled($this->password) ? bcrypt($this->password) : null,
+                'requires_password_change' => blank($this->password),
+                'gender' => $this->gender ?: null,
                 'birthday' => $this->birthday ?: null,
-                'phone' => $this->phone,
-                'address' => $this->address,
-                'blood_group' => $this->blood_group,
-                'religion' => $this->religion,
-                'nationality' => $this->nationality,
-                'state' => $this->state,
-                'city' => $this->city,
+                'phone' => filled($this->phone) ? trim($this->phone) : null,
+                'address' => filled($this->address) ? trim($this->address) : null,
+                'blood_group' => filled($this->blood_group) ? trim($this->blood_group) : null,
+                'religion' => filled($this->religion) ? trim($this->religion) : null,
+                'nationality' => filled($this->nationality) ? trim($this->nationality) : null,
+                'state' => filled($this->state) ? trim($this->state) : null,
+                'city' => filled($this->city) ? trim($this->city) : null,
                 'school_id' => auth()->user()->school_id,
             ];
 
@@ -336,17 +344,15 @@ class ManageStudents extends Component
 
             $user->assignRole('student');
 
-            $admissionNumber = $this->admission_number ?: $this->generateAdmissionNumber();
-
             $studentRecord = $user->studentRecord()->create([
-                'my_class_id' => $this->my_class_id,
+                'my_class_id' => $this->my_class_id ?: null,
                 'section_id' => $this->section_id ?: null,
-                'admission_number' => $admissionNumber,
-                'admission_date' => $this->admission_date ?: now(),
+                'admission_number' => filled($this->admission_number) ? trim($this->admission_number) : null,
+                'admission_date' => $this->admission_date ?: null,
             ]);
 
             $currentAcademicYear = auth()->user()->school->academicYear;
-            if ($currentAcademicYear) {
+            if ($currentAcademicYear && $this->my_class_id) {
                 $studentRecord->academicYears()->syncWithoutDetaching([
                     $currentAcademicYear->id => [
                         'my_class_id' => $this->my_class_id,
@@ -790,18 +796,6 @@ class ManageStudents extends Component
         ]);
 
         $this->parentEntryMode = 'select';
-    }
-
-    protected function generateAdmissionNumber()
-    {
-        $schoolInitials = auth()->user()->school->initials ?? 'SCH';
-        $currentYear = date('y');
-
-        do {
-            $admissionNumber = "{$schoolInitials}/{$currentYear}/".mt_rand(100000, 999999);
-        } while (StudentRecord::where('admission_number', $admissionNumber)->exists());
-
-        return $admissionNumber;
     }
 
     protected function getStudentsQuery()
