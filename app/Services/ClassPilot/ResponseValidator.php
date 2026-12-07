@@ -12,6 +12,19 @@ class ResponseValidator
         $rules = match ($feature) {
             'lesson' => ['title' => 'required|string|max:200', 'summary' => 'required|string', 'objectives' => 'required|array|min:1', 'sections' => 'required|array|min:1'],
             'assessment' => ['title' => 'required|string|max:200', 'instructions' => 'required|string', 'questions' => 'required|array|min:1', 'questions.*.prompt' => 'required|string', 'questions.*.marks' => 'required|integer|min:1|max:100', 'total_marks' => 'required|integer|min:1'],
+            'assignment_questions' => [
+                'instructions' => 'required|string|max:20000',
+                'questions' => 'required|array|min:1|max:20',
+                'questions.*.type' => 'required|in:multiple_choice,multiple_select,true_false,fill_blank,short_answer,long_essay',
+                'questions.*.prompt' => 'required|string|max:10000',
+                'questions.*.options' => 'present|nullable|array|max:8',
+                'questions.*.options.*' => 'string|max:500',
+                'questions.*.correct_answers' => 'required|array|min:1|max:8',
+                'questions.*.correct_answers.*' => 'required|string|max:10000',
+                'questions.*.points' => 'required|numeric|min:0.01|max:100',
+                'questions.*.explanation' => 'required|string|max:10000',
+                'questions.*.is_required' => 'required|boolean',
+            ],
             'practice' => ['title' => 'required|string|max:200', 'questions' => 'required|array|min:1', 'questions.*.prompt' => 'required|string', 'questions.*.answer' => 'required|string', 'questions.*.explanation' => 'required|string'],
             'syllabus' => [
                 'description' => 'required|string|max:5000',
@@ -81,6 +94,25 @@ class ResponseValidator
             $sum = collect($response['questions'])->sum(fn ($question) => (int) ($question['marks'] ?? 0));
             if ($sum !== (int) $response['total_marks']) {
                 throw new ClassPilotException('The generated question marks do not match the stated total. Nothing was saved.');
+            }
+        }
+
+        if ($feature === 'assignment_questions') {
+            foreach ($response['questions'] as $question) {
+                $type = $question['type'];
+                $options = collect($question['options'] ?? [])->map(fn ($option) => trim((string) $option))->filter()->values();
+                $answers = collect($question['correct_answers'] ?? [])->map(fn ($answer) => trim((string) $answer))->filter()->values();
+
+                if (in_array($type, ['multiple_choice', 'multiple_select'], true)) {
+                    $validAnswers = $answers->filter(fn ($answer) => $options->containsStrict($answer));
+                    if ($options->count() < 2 || $validAnswers->count() !== $answers->count() || ($type === 'multiple_choice' && $answers->count() !== 1)) {
+                        throw new ClassPilotException('The AI response contained invalid question options or answers. Nothing was saved; please regenerate it.');
+                    }
+                }
+
+                if ($type === 'true_false' && ($answers->count() !== 1 || ! in_array($answers->first(), ['True', 'False'], true))) {
+                    throw new ClassPilotException('The AI response contained an invalid true-or-false answer. Nothing was saved; please regenerate it.');
+                }
             }
         }
 

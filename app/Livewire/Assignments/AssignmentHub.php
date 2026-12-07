@@ -10,6 +10,9 @@ use App\Models\AssignmentSubmission;
 use App\Models\MyClass;
 use App\Models\Subject;
 use App\Services\AssignmentNotificationService;
+use App\Services\ClassPilot\CurriculumContext;
+use App\Services\ClassPilot\Exceptions\ClassPilotException;
+use App\Services\ClassPilot\Manager;
 use App\Services\CloudinaryImageStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
@@ -48,6 +51,20 @@ class AssignmentHub extends Component
     public bool $notifyRecipients = true;
 
     public array $questions = [];
+
+    public string $aiTopic = '';
+
+    public string $aiQuestionCount = '5';
+
+    public string $aiDifficulty = 'balanced';
+
+    public string $aiQuestionFormat = 'mixed';
+
+    public string $aiQuestionMode = 'append';
+
+    public string $aiNotice = '';
+
+    public ?int $editingQuestionIndex = null;
 
     public string $questionType = 'multiple_choice';
 
@@ -140,7 +157,7 @@ class AssignmentHub extends Component
 
                 return;
             }
-        } elseif (in_array($this->questionType, ['fill_blank', 'short_answer'], true)) {
+        } elseif (in_array($this->questionType, ['fill_blank', 'short_answer', 'long_essay'], true)) {
             $correctAnswers = collect(explode('|', $this->questionAcceptedAnswers))->map(fn ($answer) => trim($answer))->filter()->unique()->values()->all();
             if ($this->questionType === 'fill_blank' && $correctAnswers === []) {
                 $this->addError('questionAcceptedAnswers', 'Enter at least one accepted answer.');
@@ -149,7 +166,7 @@ class AssignmentHub extends Component
             }
         }
 
-        $this->questions[] = [
+        $question = [
             'type' => $this->questionType,
             'prompt' => trim($this->questionPrompt),
             'options' => $options,
@@ -158,6 +175,37 @@ class AssignmentHub extends Component
             'explanation' => trim($this->questionExplanation) ?: null,
             'is_required' => $this->questionRequired,
         ];
+        if ($this->editingQuestionIndex !== null && array_key_exists($this->editingQuestionIndex, $this->questions)) {
+            $this->questions[$this->editingQuestionIndex] = $question;
+        } else {
+            $this->questions[] = $question;
+        }
+        $this->resetQuestionBuilder();
+    }
+
+    public function editQuestion(int $index): void
+    {
+        abort_unless(auth()->user()?->can('manage assignment'), 403);
+        abort_unless(array_key_exists($index, $this->questions), 404);
+        $question = $this->questions[$index];
+        $this->editingQuestionIndex = $index;
+        $this->questionType = (string) $question['type'];
+        $this->questionPrompt = (string) $question['prompt'];
+        $this->questionOptions = in_array($this->questionType, ['multiple_choice', 'multiple_select'], true)
+            ? array_pad(array_values($question['options'] ?? []), max(4, count($question['options'] ?? [])), '')
+            : ($this->questionType === 'true_false' ? ['True', 'False'] : ['', '', '', '']);
+        $this->questionCorrectAnswers = array_values($question['correct_answers'] ?? []);
+        $this->questionAcceptedAnswers = in_array($this->questionType, ['fill_blank', 'short_answer', 'long_essay'], true)
+            ? implode(' | ', $question['correct_answers'] ?? [])
+            : '';
+        $this->questionPoints = (string) $question['points'];
+        $this->questionExplanation = (string) ($question['explanation'] ?? '');
+        $this->questionRequired = (bool) ($question['is_required'] ?? true);
+        $this->resetValidation();
+    }
+
+    public function cancelQuestionEdit(): void
+    {
         $this->resetQuestionBuilder();
     }
 
@@ -167,6 +215,7 @@ class AssignmentHub extends Component
         if (array_key_exists($index, $this->questions)) {
             unset($this->questions[$index]);
             $this->questions = array_values($this->questions);
+            $this->resetQuestionBuilder();
         }
     }
 
@@ -177,7 +226,95 @@ class AssignmentHub extends Component
         $this->questionOptions = ['', '', '', ''];
         $this->questionPoints = '1';
         $this->questionRequired = true;
+        $this->editingQuestionIndex = null;
         $this->resetValidation(['questionType', 'questionPrompt', 'questionOptions', 'questionCorrectAnswers', 'questionAcceptedAnswers', 'questionPoints', 'questionExplanation']);
+    }
+
+    public function generateQuestionsWithAi(CurriculumContext $curriculum, Manager $manager): void
+    {
+        $user = auth()->user();
+        abort_unless($user?->can('manage assignment') && $user->can('access classpilot'), 403);
+        $this->resetErrorBag(['aiGeneration']);
+        $this->aiNotice = '';
+
+        $classIds = $this->allowedClasses()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $subjectIds = $this->allowedSubjectsForClass((int) $this->classId)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $validated = $this->validate([
+            'classId' => ['required', 'integer', Rule::in($classIds)],
+            'subjectId' => ['nullable', 'integer', Rule::in($subjectIds)],
+            'aiTopic' => ['required', 'string', 'max:255'],
+            'aiQuestionCount' => ['required', 'integer', 'min:1', 'max:20'],
+            'aiDifficulty' => ['required', Rule::in(['foundation', 'balanced', 'challenging'])],
+            'aiQuestionFormat' => ['required', Rule::in(['mixed', 'multiple_choice', 'multiple_select', 'true_false', 'fill_blank', 'short_answer', 'long_essay'])],
+            'aiQuestionMode' => ['required', Rule::in(['append', 'replace'])],
+        ]);
+
+        $class = $this->allowedClasses()->firstWhere('id', (int) $validated['classId']);
+        $subject = filled($validated['subjectId'] ?? null)
+            ? $this->allowedSubjectsForClass((int) $class->id)->firstWhere('id', (int) $validated['subjectId'])
+            : null;
+        abort_unless($class && $this->canPublishTo((int) $class->id, $subject?->id), 403);
+
+        $context = $curriculum->forSelection(
+            (int) $user->school_id,
+            (int) $class->id,
+            $subject?->id,
+            $user->school?->academic_year_id,
+            $user->school?->semester_id,
+            $validated['aiTopic'],
+        );
+
+        try {
+            $draft = $manager->generate($user, 'assignment_questions', [
+                'topic' => trim($validated['aiTopic']),
+                'class' => $class->name,
+                'subject' => $subject?->name ?? 'Class-wide',
+                'difficulty' => $validated['aiDifficulty'],
+                'question_count' => (int) $validated['aiQuestionCount'],
+                'question_format' => $validated['aiQuestionFormat'],
+            ], $context);
+        } catch (ClassPilotException $exception) {
+            $this->addError('aiGeneration', $exception->getMessage());
+
+            return;
+        }
+
+        if (count($draft['questions']) !== (int) $validated['aiQuestionCount']) {
+            $this->addError('aiGeneration', 'The AI returned a different number of questions than requested. Nothing was changed; please regenerate.');
+
+            return;
+        }
+
+        $generatedQuestions = collect($draft['questions'])->map(function (array $question): array {
+            $type = (string) $question['type'];
+
+            return [
+                'type' => $type,
+                'prompt' => trim((string) $question['prompt']),
+                'options' => in_array($type, ['multiple_choice', 'multiple_select'], true)
+                    ? collect($question['options'] ?? [])->map(fn ($option) => trim((string) $option))->filter()->values()->all()
+                    : ($type === 'true_false' ? ['True', 'False'] : null),
+                'correct_answers' => collect($question['correct_answers'])->map(fn ($answer) => trim((string) $answer))->filter()->values()->all(),
+                'points' => (float) $question['points'],
+                'explanation' => trim((string) $question['explanation']),
+                'is_required' => (bool) $question['is_required'],
+            ];
+        })->all();
+
+        $this->questions = $validated['aiQuestionMode'] === 'replace'
+            ? $generatedQuestions
+            : array_values(array_merge($this->questions, $generatedQuestions));
+        if (blank($this->title)) {
+            $this->title = trim($validated['aiTopic']);
+        }
+        if (blank($this->instructions)) {
+            $this->instructions = trim((string) $draft['instructions']);
+        }
+        $this->resetQuestionBuilder();
+        $groundingNotice = $context['grounded']
+            ? ' Published school curriculum excerpts were used as reference.'
+            : ' No matching published curriculum was found, so the draft uses general educational knowledge.';
+        $this->aiNotice = count($generatedQuestions).' AI-generated question'.(count($generatedQuestions) === 1 ? '' : 's').' added as an editable draft. Review every question and answer before publishing.'.$groundingNotice;
     }
 
     public function createAssignment(): void
@@ -252,7 +389,12 @@ class AssignmentHub extends Component
             ? $this->sendAssignmentNotifications($assignment)
             : ['sent' => 0, 'failed' => 0];
 
-        $this->reset(['title', 'instructions', 'classId', 'subjectId', 'maxScore', 'assignmentFile', 'showCreate', 'questions']);
+        $this->reset(['title', 'instructions', 'classId', 'subjectId', 'maxScore', 'assignmentFile', 'showCreate', 'questions', 'aiTopic', 'aiNotice', 'editingQuestionIndex']);
+        $this->aiQuestionCount = '5';
+        $this->aiDifficulty = 'balanced';
+        $this->aiQuestionFormat = 'mixed';
+        $this->aiQuestionMode = 'append';
+        $this->resetQuestionBuilder();
         $this->notifyRecipients = true;
         $this->dueAt = now()->addDays(7)->format('Y-m-d\TH:i');
         $message = 'Assignment published to '.$recipientIds->count().' student'.($recipientIds->count() === 1 ? '' : 's').'.';
@@ -404,7 +546,7 @@ class AssignmentHub extends Component
 
             return $submission;
         });
-        if ($this->submissionFile && $existing?->attachment_path && !filter_var($existing->attachment_path, FILTER_VALIDATE_URL)) {
+        if ($this->submissionFile && $existing?->attachment_path && ! filter_var($existing->attachment_path, FILTER_VALIDATE_URL)) {
             Storage::disk('local')->delete($existing->attachment_path);
         }
         $notifications = app(AssignmentNotificationService::class);
@@ -502,7 +644,7 @@ class AssignmentHub extends Component
 
     protected function storeAssignmentFile(?UploadedFile $file, string $area, int $schoolId): ?string
     {
-        if (!$file) {
+        if (! $file) {
             return null;
         }
 
@@ -513,7 +655,7 @@ class AssignmentHub extends Component
             return $storage->upload($file, $storage->folder($area, $schoolId));
         }
 
-        return $file->store($area . '/' . $schoolId, 'local');
+        return $file->store($area.'/'.$schoolId, 'local');
     }
 
     protected function visibleAssignments(): Builder
