@@ -198,6 +198,11 @@ class User extends Authenticatable
         return $this->hasOne(StudentRecord::class);
     }
 
+    public function resourceLoans(): HasMany
+    {
+        return $this->hasMany(SchoolResourceLoan::class, 'borrower_id');
+    }
+
     public function feeInvoices()
     {
         return $this->hasMany(FeeInvoice::class, 'user_id');

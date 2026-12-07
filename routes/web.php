@@ -85,6 +85,7 @@ use App\Livewire\Parents\ManageWeeklyDigest;
 use App\Livewire\Parents\ParentDetail;
 use App\Livewire\Parents\WeeklyDigest;
 use App\Livewire\Recognitions\ManageRecognitions;
+use App\Livewire\Resources\LibraryBorrowing;
 use App\Livewire\Resources\ManageSchoolResources;
 use App\Livewire\Result\Index;
 use App\Livewire\Result\StudentHistory;
@@ -353,6 +354,10 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/dashboard/resources', ManageSchoolResources::class)
         ->middleware('permission:read school resources')
         ->name('resources.index');
+
+    Route::get('/dashboard/library', LibraryBorrowing::class)
+        ->middleware('permission:read school resources')
+        ->name('library.borrowing');
 
     Route::get('/dashboard/staff', ManageStaffDirectory::class)
         ->middleware('permission:manage staff directory')

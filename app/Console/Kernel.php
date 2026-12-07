@@ -63,6 +63,11 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping()
             ->onOneServer();
 
+        $schedule->command('library:send-loan-reminders --days=2')
+            ->dailyAt('07:30')
+            ->withoutOverlapping()
+            ->onOneServer();
+
         $schedule->command('queue:prune-failed --hours=168')
             ->dailyAt('01:30')
             ->onOneServer();

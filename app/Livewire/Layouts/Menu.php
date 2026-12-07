@@ -697,6 +697,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'My Library & Borrowing',
+                'icon' => 'fas fa-book-open-reader',
+                'route' => 'library.borrowing',
+                'permissions' => ['manage school resources', 'request library books'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Fees & Payments',
                 'icon' => 'fas fa-wallet',
                 'route' => 'fees.index',
