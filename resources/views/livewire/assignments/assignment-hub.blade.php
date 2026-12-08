@@ -29,11 +29,67 @@
 
     @if ($canManage && $showCreate)
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="mb-5"><h2 class="text-xl font-bold text-slate-900">Publish an assignment</h2><p class="mt-1 text-sm text-slate-500">Choose a subject for subject work, or leave it class-wide if you are the class teacher.</p></div>
+            <div class="mb-5"><h2 class="text-xl font-bold text-slate-900">Publish an assignment</h2><p class="mt-1 text-sm text-slate-500">Choose the learning context, then assign the work to the whole class, one student, or a selected student group.</p></div>
             <form wire:submit="createAssignment" class="grid gap-5 md:grid-cols-2">
                 <div class="md:col-span-2"><label class="mb-1.5 block text-sm font-semibold text-slate-700">Title</label><input wire:model="title" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-red-500 focus:ring-red-500" placeholder="e.g. Algebra revision exercise">@error('title')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
                 <div><label class="mb-1.5 block text-sm font-semibold text-slate-700">Class</label><select wire:model.live="classId" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-red-500 focus:ring-red-500"><option value="">Select class</option>@foreach($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach</select>@error('classId')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
-                <div><label class="mb-1.5 block text-sm font-semibold text-slate-700">Subject</label><select wire:model="subjectId" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-red-500 focus:ring-red-500"><option value="">Class-wide assignment</option>@foreach($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach</select>@error('subjectId')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
+                <div><label class="mb-1.5 block text-sm font-semibold text-slate-700">Subject</label><select wire:model.live="subjectId" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-red-500 focus:ring-red-500"><option value="">Class-wide assignment</option>@foreach($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach</select>@error('subjectId')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
+                <div class="md:col-span-2 rounded-2xl border border-violet-200 bg-violet-50/60 p-5">
+                    <div>
+                        <h3 class="font-bold text-violet-950">Who should receive this assignment?</h3>
+                        <p class="mt-1 text-xs leading-5 text-violet-700">Selected students receive the assignment privately. For a group assignment, each learner still submits their own work.</p>
+                    </div>
+                    <div class="mt-4 grid gap-3 sm:grid-cols-3">
+                        @foreach(['class' => ['Whole class', 'All eligible students'], 'individual' => ['One student', 'Personalised assignment'], 'group' => ['Student group', 'Choose two or more']] as $value => $option)
+                            <label class="cursor-pointer rounded-xl border p-3 transition {{ $audienceType === $value ? 'border-violet-500 bg-white ring-2 ring-violet-100' : 'border-violet-200 bg-white/70 hover:border-violet-300' }}">
+                                <input type="radio" wire:model.live="audienceType" value="{{ $value }}" class="sr-only">
+                                <span class="block text-sm font-bold text-slate-900">{{ $option[0] }}</span>
+                                <span class="mt-1 block text-xs text-slate-500">{{ $option[1] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('audienceType')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
+
+                    @if($classId && $audienceType === 'class')
+                        <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                            <i class="fas fa-users mr-2"></i>{{ $eligibleStudentCount }} eligible {{ str('student')->plural($eligibleStudentCount) }} will receive this assignment.
+                        </div>
+                    @elseif($classId && in_array($audienceType, ['individual', 'group'], true))
+                        <div class="mt-4 space-y-3">
+                            @if($audienceType === 'group')
+                                <div>
+                                    <label class="mb-1.5 block text-sm font-semibold text-slate-700">Group name <span class="font-normal text-slate-400">(optional)</span></label>
+                                    <input wire:model="audienceName" class="w-full rounded-xl border-violet-200 bg-white px-4 py-2.5 text-sm focus:border-violet-500 focus:ring-violet-500" placeholder="e.g. Reading support group">
+                                    @error('audienceName')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                                </div>
+                            @endif
+                            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <input wire:model.live.debounce.300ms="studentSearch" class="min-w-0 flex-1 rounded-xl border-violet-200 bg-white px-4 py-2.5 text-sm" placeholder="Search student name or admission number">
+                                @if($audienceType === 'group')
+                                    <div class="flex gap-2">
+                                        <button type="button" wire:click="selectAllEligibleStudents" class="rounded-lg border border-violet-300 bg-white px-3 py-2 text-xs font-bold text-violet-700">Select all</button>
+                                        @if($selectedStudentIds !== [])<button type="button" wire:click="clearSelectedStudents" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-600">Clear</button>@endif
+                                    </div>
+                                @endif
+                            </div>
+                            <p class="text-xs font-semibold text-violet-800">{{ count($selectedStudentIds) }} selected {{ $audienceType === 'individual' ? '— select exactly one' : '— select at least two' }}</p>
+                            @error('selectedStudentIds')<p class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{{ $message }}</p>@enderror
+                            <div class="max-h-64 space-y-2 overflow-y-auto pr-1">
+                                @forelse($eligibleStudents as $student)
+                                    @php $studentSelected = in_array((string) $student->id, array_map('strval', $selectedStudentIds), true); @endphp
+                                    <button type="button" wire:key="assignment-recipient-{{ $student->id }}" wire:click="toggleStudentRecipient({{ $student->id }})" class="flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-3 text-left transition {{ $studentSelected ? 'border-violet-400 bg-violet-100' : 'border-slate-200 bg-white hover:border-violet-300' }}">
+                                        <span class="min-w-0"><span class="block truncate text-sm font-bold text-slate-900">{{ $student->user?->name }}</span><span class="mt-0.5 block text-xs text-slate-500">{{ $student->admission_number ?: 'No admission number' }}{{ $student->section?->name ? ' · '.$student->section->name : '' }}</span></span>
+                                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full {{ $studentSelected ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-400' }}"><i class="fas fa-{{ $studentSelected ? 'check' : 'plus' }} text-xs"></i></span>
+                                    </button>
+                                @empty
+                                    <p class="rounded-xl border border-dashed border-violet-200 bg-white p-4 text-center text-sm text-slate-500">No eligible students match this class, subject, and search.</p>
+                                @endforelse
+                            </div>
+                        </div>
+                    @elseif(!$classId)
+                        <p class="mt-4 rounded-xl border border-dashed border-violet-200 bg-white/70 px-4 py-3 text-sm text-violet-700">Select a class first to see eligible students.</p>
+                    @endif
+                </div>
                 <div><label class="mb-1.5 block text-sm font-semibold text-slate-700">Due date and time</label><input type="datetime-local" wire:model="dueAt" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-red-500 focus:ring-red-500">@error('dueAt')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
                 <div><label class="mb-1.5 block text-sm font-semibold text-slate-700">Maximum score <span class="font-normal text-slate-400">(optional)</span></label><input type="number" min="0" step="0.01" wire:model="maxScore" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-red-500 focus:ring-red-500" placeholder="100">@error('maxScore')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
                 <div class="md:col-span-2"><label class="mb-1.5 block text-sm font-semibold text-slate-700">Instructions</label><textarea rows="5" wire:model="instructions" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-red-500 focus:ring-red-500" placeholder="Explain what students should complete and how to submit it."></textarea>@error('instructions')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
@@ -135,7 +191,7 @@
                     @endphp
                     <article wire:key="assignment-{{ $assignment->id }}" class="rounded-xl border p-4 transition {{ $selectedAssignmentId === $assignment->id ? 'border-red-300 bg-red-50/40' : 'border-slate-200 hover:border-slate-300' }}">
                         <button type="button" wire:click="selectAssignment({{ $assignment->id }})" class="w-full text-left">
-                            <div class="flex items-start justify-between gap-4"><div><div class="flex flex-wrap gap-2"><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">{{ $assignment->myClass?->name }}</span><span class="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700">{{ $assignment->subject?->name ?? 'Class-wide' }}</span>@if($isParent)<span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">{{ $assignment->recipients->whereIn('id', $childRecords->keys())->pluck('user.name')->filter()->join(', ') }}</span>@endif</div><h3 class="mt-3 font-bold text-slate-900">{{ $assignment->title }}</h3><p class="mt-1 text-xs text-slate-500">Set by {{ $assignment->teacher?->name }} · {{ $assignment->published_at->format('d M Y') }}</p></div><span class="shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold {{ $pastDue ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">{{ $pastDue ? 'Past due' : $assignment->due_at->diffForHumans() }}</span></div>
+                            <div class="flex items-start justify-between gap-4"><div><div class="flex flex-wrap gap-2"><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">{{ $assignment->myClass?->name }}</span><span class="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700">{{ $assignment->subject?->name ?? 'Class-wide' }}</span>@if($canManage && $assignment->audience_type === 'individual')<span class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-bold text-violet-700"><i class="fas fa-user mr-1"></i>Individual</span>@elseif($canManage && $assignment->audience_type === 'group')<span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-700"><i class="fas fa-user-group mr-1"></i>{{ $assignment->audience_name ?: 'Selected group' }}</span>@elseif($canManage)<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700"><i class="fas fa-users mr-1"></i>Whole class</span>@endif @if($isParent)<span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">{{ $assignment->recipients->whereIn('id', $childRecords->keys())->pluck('user.name')->filter()->join(', ') }}</span>@endif</div><h3 class="mt-3 font-bold text-slate-900">{{ $assignment->title }}</h3><p class="mt-1 text-xs text-slate-500">Set by {{ $assignment->teacher?->name }} · {{ $assignment->published_at->format('d M Y') }}</p></div><span class="shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold {{ $pastDue ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">{{ $pastDue ? 'Past due' : $assignment->due_at->diffForHumans() }}</span></div>
                             <div class="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-500"><span><i class="far fa-clock mr-1"></i>{{ $assignment->due_at->format('D, d M Y · g:i A') }}</span>@if($assignment->questions_count)<span><i class="fas fa-list-check mr-1"></i>{{ $assignment->questions_count }} questions</span>@endif @if($assignment->max_score)<span><i class="fas fa-star mr-1"></i>{{ $assignment->max_score + 0 }} marks</span>@endif @if($canManage)<span>{{ $assignment->submissions_count }}/{{ $assignment->recipients_count }} submitted</span>@elseif($ownSubmission)<span class="font-bold text-emerald-700">{{ str($ownSubmission->status)->replace('_', ' ')->title() }}</span>@endif</div>
                         </button>
                         @if($canManage)<div class="mt-3 border-t border-slate-100 pt-3 text-right"><button type="button" wire:click="deleteAssignment({{ $assignment->id }})" wire:confirm="Remove this assignment and all its submissions?" class="text-xs font-semibold text-red-600 hover:text-red-800">Remove</button></div>@endif
@@ -150,7 +206,7 @@
             @if($selectedAssignment)
                 <div class="flex items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-wide text-red-600">{{ $selectedAssignment->subject?->name ?? 'Class-wide' }}</p><h2 class="mt-1 text-xl font-black text-slate-900">{{ $selectedAssignment->title }}</h2></div><button wire:click="$set('selectedAssignmentId', null)" class="text-slate-400 hover:text-slate-700"><i class="fas fa-times"></i></button></div>
                 <p class="mt-4 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $selectedAssignment->instructions }}</p>
-                <div class="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p><span class="font-semibold">Due:</span> {{ $selectedAssignment->due_at->format('D, d M Y · g:i A') }}</p><p class="mt-1"><span class="font-semibold">Class:</span> {{ $selectedAssignment->myClass?->name }}</p>@if($selectedAssignment->max_score)<p class="mt-1"><span class="font-semibold">Maximum score:</span> {{ $selectedAssignment->max_score + 0 }}</p>@endif</div>
+                <div class="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p><span class="font-semibold">Due:</span> {{ $selectedAssignment->due_at->format('D, d M Y · g:i A') }}</p><p class="mt-1"><span class="font-semibold">Class:</span> {{ $selectedAssignment->myClass?->name }}</p>@if($canManage)<p class="mt-1"><span class="font-semibold">Audience:</span> {{ $selectedAssignment->audience_type === 'individual' ? 'Individual student' : ($selectedAssignment->audience_type === 'group' ? ($selectedAssignment->audience_name ?: 'Selected student group') : 'Whole class') }} · {{ $selectedAssignment->recipients->count() }} {{ str('student')->plural($selectedAssignment->recipients->count()) }}</p>@if($selectedAssignment->audience_type !== 'class')<p class="mt-1 text-xs text-slate-500">{{ $selectedAssignment->recipients->pluck('user.name')->filter()->join(', ') }}</p>@endif @endif @if($selectedAssignment->max_score)<p class="mt-1"><span class="font-semibold">Maximum score:</span> {{ $selectedAssignment->max_score + 0 }}</p>@endif</div>
                 @if($selectedAssignment->attachment_path)<button wire:click="downloadAssignment({{ $selectedAssignment->id }})" class="mt-4 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"><i class="fas fa-download mr-2"></i>{{ $selectedAssignment->attachment_name }}</button>@endif
                 @if(!$isStudent && $selectedAssignment->questions->isNotEmpty())<div class="mt-5 space-y-2"><h3 class="font-bold text-slate-900">Questions</h3>@foreach($selectedAssignment->questions as $question)<div class="rounded-xl border border-slate-200 p-3"><p class="text-xs font-bold uppercase text-slate-500">{{ $loop->iteration }}. {{ $questionTypes[$question->question_type] }} · {{ $question->points + 0 }} marks</p><p class="mt-1 text-sm font-semibold text-slate-800">{{ $question->prompt }}</p>@if($canManage && $question->correct_answers)<p class="mt-2 text-xs text-emerald-700">Answer: {{ implode(', ', $question->correct_answers) }}</p>@endif</div>@endforeach</div>@endif
 

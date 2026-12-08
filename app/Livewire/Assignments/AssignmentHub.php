@@ -8,6 +8,7 @@ use App\Models\AssignmentAnswer;
 use App\Models\AssignmentQuestion;
 use App\Models\AssignmentSubmission;
 use App\Models\MyClass;
+use App\Models\StudentRecord;
 use App\Models\Subject;
 use App\Services\AssignmentNotificationService;
 use App\Services\ClassPilot\CurriculumContext;
@@ -43,6 +44,14 @@ class AssignmentHub extends Component
     public string $classId = '';
 
     public string $subjectId = '';
+
+    public string $audienceType = 'class';
+
+    public string $audienceName = '';
+
+    public array $selectedStudentIds = [];
+
+    public string $studentSearch = '';
 
     public string $dueAt = '';
 
@@ -112,6 +121,62 @@ class AssignmentHub extends Component
     public function updatedClassId(): void
     {
         $this->subjectId = '';
+        $this->resetAudienceSelection();
+    }
+
+    public function updatedSubjectId(): void
+    {
+        $this->resetAudienceSelection();
+    }
+
+    public function updatedAudienceType(): void
+    {
+        $this->resetAudienceSelection(false);
+    }
+
+    public function toggleStudentRecipient(int $studentRecordId): void
+    {
+        abort_unless(auth()->user()?->can('manage assignment'), 403);
+
+        $eligibleIds = $this->eligibleRecipientIds((int) $this->classId, filled($this->subjectId) ? (int) $this->subjectId : null);
+        abort_unless($eligibleIds->contains($studentRecordId), 403);
+
+        if ($this->audienceType === 'individual') {
+            $this->selectedStudentIds = [$studentRecordId];
+
+            return;
+        }
+
+        abort_unless($this->audienceType === 'group', 422);
+        $selected = collect($this->selectedStudentIds)->map(fn ($id) => (int) $id);
+        $this->selectedStudentIds = $selected->contains($studentRecordId)
+            ? $selected->reject(fn ($id) => $id === $studentRecordId)->values()->all()
+            : $selected->push($studentRecordId)->unique()->values()->all();
+    }
+
+    public function selectAllEligibleStudents(): void
+    {
+        abort_unless(auth()->user()?->can('manage assignment') && $this->audienceType === 'group', 403);
+        $this->selectedStudentIds = $this->eligibleRecipientIds(
+            (int) $this->classId,
+            filled($this->subjectId) ? (int) $this->subjectId : null,
+        )->all();
+    }
+
+    public function clearSelectedStudents(): void
+    {
+        abort_unless(auth()->user()?->can('manage assignment'), 403);
+        $this->selectedStudentIds = [];
+    }
+
+    protected function resetAudienceSelection(bool $resetName = true): void
+    {
+        $this->selectedStudentIds = [];
+        $this->studentSearch = '';
+        if ($resetName) {
+            $this->audienceName = '';
+        }
+        $this->resetValidation(['audienceType', 'audienceName', 'selectedStudentIds']);
     }
 
     public function updatedQuestionType(): void
@@ -331,6 +396,10 @@ class AssignmentHub extends Component
             'instructions' => ['required', 'string', 'max:20000'],
             'classId' => ['required', 'integer', Rule::in($classIds)],
             'subjectId' => ['nullable', 'integer', Rule::in($subjectIds)],
+            'audienceType' => ['required', Rule::in(['class', 'individual', 'group'])],
+            'audienceName' => ['nullable', 'string', 'max:100'],
+            'selectedStudentIds' => ['array'],
+            'selectedStudentIds.*' => ['integer'],
             'dueAt' => ['required', 'date', 'after:now'],
             'maxScore' => [$this->questions === [] ? 'nullable' : 'nullable', 'numeric', 'min:0.01', 'max:999999.99'],
             'assignmentFile' => ['nullable', 'file', 'max:10240'],
@@ -341,10 +410,24 @@ class AssignmentHub extends Component
         $subjectId = filled($validated['subjectId'] ?? null) ? (int) $validated['subjectId'] : null;
         abort_unless($this->canPublishTo($classId, $subjectId), 403);
 
-        $recipientIds = $this->recipientIdsForClass($classId);
-        if ($subjectId) {
-            $recipientIds = DB::table('student_subject')->whereIn('student_record_id', $recipientIds)
-                ->where('subject_id', $subjectId)->pluck('student_record_id')->map(fn ($id) => (int) $id)->unique()->values();
+        $eligibleRecipientIds = $this->eligibleRecipientIds($classId, $subjectId);
+        $selectedRecipientIds = collect($validated['selectedStudentIds'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
+        $recipientIds = $validated['audienceType'] === 'class' ? $eligibleRecipientIds : $selectedRecipientIds;
+
+        if ($validated['audienceType'] === 'individual' && $recipientIds->count() !== 1) {
+            $this->addError('selectedStudentIds', 'Select one student for an individual assignment.');
+
+            return;
+        }
+        if ($validated['audienceType'] === 'group' && $recipientIds->count() < 2) {
+            $this->addError('selectedStudentIds', 'Select at least two students for a group assignment.');
+
+            return;
+        }
+        if ($recipientIds->diff($eligibleRecipientIds)->isNotEmpty()) {
+            $this->addError('selectedStudentIds', 'One or more selected students are no longer eligible for this class or subject.');
+
+            return;
         }
         if ($recipientIds->isEmpty()) {
             $this->addError('classId', 'No eligible students were found for this assignment.');
@@ -365,6 +448,8 @@ class AssignmentHub extends Component
                 'semester_id' => auth()->user()->school->semester_id,
                 'my_class_id' => $classId,
                 'subject_id' => $subjectId,
+                'audience_type' => $validated['audienceType'],
+                'audience_name' => $validated['audienceType'] === 'group' ? (trim($validated['audienceName'] ?? '') ?: 'Selected student group') : null,
                 'teacher_id' => auth()->id(),
                 'title' => trim($validated['title']),
                 'instructions' => trim($validated['instructions']),
@@ -392,7 +477,7 @@ class AssignmentHub extends Component
             ? $this->sendAssignmentNotifications($assignment)
             : ['sent' => 0, 'failed' => 0];
 
-        $this->reset(['title', 'instructions', 'classId', 'subjectId', 'maxScore', 'assignmentFile', 'showCreate', 'showAiGenerator', 'questions', 'aiTopic', 'aiNotice', 'editingQuestionIndex']);
+        $this->reset(['title', 'instructions', 'classId', 'subjectId', 'audienceType', 'audienceName', 'selectedStudentIds', 'studentSearch', 'maxScore', 'assignmentFile', 'showCreate', 'showAiGenerator', 'questions', 'aiTopic', 'aiNotice', 'editingQuestionIndex']);
         $this->aiQuestionCount = '5';
         $this->aiDifficulty = 'balanced';
         $this->aiQuestionFormat = 'mixed';
@@ -713,6 +798,7 @@ class AssignmentHub extends Component
                     ->where('placement.academic_year_id', $academicYearId);
             })
             ->where('u.school_id', auth()->user()->school_id)
+            ->where('u.locked', false)
             ->whereNull('u.deleted_at')
             ->where('sr.is_graduated', false)
             ->where(function ($query) use ($classId): void {
@@ -724,6 +810,53 @@ class AssignmentHub extends Component
             ->distinct()
             ->pluck('sr.id')
             ->map(fn ($id) => (int) $id)
+            ->values();
+    }
+
+    protected function eligibleRecipientIds(int $classId, ?int $subjectId): Collection
+    {
+        if ($classId <= 0) {
+            return collect();
+        }
+
+        $recipientIds = $this->recipientIdsForClass($classId);
+        if (! $subjectId || $recipientIds->isEmpty()) {
+            return $recipientIds;
+        }
+
+        return DB::table('student_subject')
+            ->whereIn('student_record_id', $recipientIds)
+            ->where('subject_id', $subjectId)
+            ->pluck('student_record_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+    }
+
+    protected function eligibleStudents(): Collection
+    {
+        $ids = $this->eligibleRecipientIds(
+            (int) $this->classId,
+            filled($this->subjectId) ? (int) $this->subjectId : null,
+        );
+
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        $search = trim($this->studentSearch);
+
+        return StudentRecord::query()
+            ->with(['user:id,name', 'section:id,name'])
+            ->whereIn('id', $ids)
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('admission_number', 'like', '%'.$search.'%')
+                        ->orWhereHas('user', fn (Builder $userQuery) => $userQuery->where('name', 'like', '%'.$search.'%'));
+                });
+            })
+            ->get()
+            ->sortBy(fn (StudentRecord $record) => strtolower((string) $record->user?->name))
             ->values();
     }
 
@@ -792,9 +925,16 @@ class AssignmentHub extends Component
         $selectedAssignment = $this->selectedAssignmentId ? $this->findVisibleAssignment($this->selectedAssignmentId) : null;
         $childRecords = auth()->user()->hasRole('parent') ? auth()->user()->children()->with('studentRecord')->get()->pluck('studentRecord')->filter()->keyBy('id') : collect();
 
+        $eligibleStudents = $this->eligibleStudents();
+        $eligibleStudentCount = $this->eligibleRecipientIds(
+            (int) $this->classId,
+            filled($this->subjectId) ? (int) $this->subjectId : null,
+        )->count();
+
         return view('livewire.assignments.assignment-hub', [
             'assignments' => $assignments, 'selectedAssignment' => $selectedAssignment,
             'classes' => $this->allowedClasses(), 'subjects' => $this->allowedSubjectsForClass((int) $this->classId),
+            'eligibleStudents' => $eligibleStudents, 'eligibleStudentCount' => $eligibleStudentCount,
             'canManage' => auth()->user()->can('manage assignment'), 'isStudent' => auth()->user()->hasRole('student'),
             'isParent' => auth()->user()->hasRole('parent'), 'childRecords' => $childRecords,
             'questionTypes' => AssignmentQuestion::TYPES,

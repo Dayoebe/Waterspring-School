@@ -18,6 +18,7 @@ class Assignment extends Model
         'school_id', 'academic_year_id', 'semester_id', 'my_class_id', 'subject_id',
         'teacher_id', 'title', 'instructions', 'due_at', 'max_score',
         'attachment_path', 'attachment_name', 'published_at', 'notifications_enabled',
+        'audience_type', 'audience_name',
     ];
 
     protected $casts = [
