@@ -52,10 +52,14 @@ Tagline: **Every learner is different. Every learning journey should be differen
 
 ### Phase 3 — Learning plans and tutors
 
-- [ ] Versioned individual learning plans and measurable objectives
-- [ ] Immutable baseline assessments and progress reviews
-- [ ] Internal tutor profiles and restricted verified external tutors
-- [ ] Tutor assignment history, capacity and availability
+- [x] Versioned individual learning plans and measurable objectives
+- [x] Append-only objective progress evidence
+- [x] Immutable baseline assessments and progress reviews
+- [x] Internal tutor profiles reusing staff accounts
+- [x] Restricted external-tutor profiles with verification and approved programmes
+- [x] Tutor assignment, reassignment and ending history
+- [x] Tutor capacity, availability snapshots and pathway restrictions
+- [ ] Browser acceptance with representative manager, tutor, parent and student accounts
 
 ### Phase 4 — Courses and learning delivery
 

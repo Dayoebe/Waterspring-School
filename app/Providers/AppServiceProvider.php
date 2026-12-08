@@ -3,14 +3,14 @@
 namespace App\Providers;
 
 use App\Models\BirthdaySetting;
-use App\Models\PersonalisedLearning\LearningRequest;
 use App\Models\PersonalisedLearning\LearningPlan;
+use App\Models\PersonalisedLearning\LearningRequest;
 use App\Models\PersonalisedLearning\Programme;
 use App\Models\PersonalisedLearning\TutorProfile;
 use App\Models\StudentRecord;
 use App\Models\User;
-use App\Policies\PersonalisedLearning\LearningRequestPolicy;
 use App\Policies\PersonalisedLearning\LearningPlanPolicy;
+use App\Policies\PersonalisedLearning\LearningRequestPolicy;
 use App\Policies\PersonalisedLearning\ProgrammePolicy;
 use App\Policies\PersonalisedLearning\TutorProfilePolicy;
 use App\Services\BirthdayService;
