@@ -6,6 +6,7 @@ use App\Models\StudentRecord;
 use App\Traits\InSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Enrolment extends Model
@@ -37,5 +38,10 @@ class Enrolment extends Model
     public function pathway(): BelongsTo
     {
         return $this->belongsTo(Pathway::class);
+    }
+
+    public function learningPlan(): HasOne
+    {
+        return $this->hasOne(LearningPlan::class);
     }
 }

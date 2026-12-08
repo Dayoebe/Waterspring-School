@@ -4,11 +4,15 @@ namespace App\Providers;
 
 use App\Models\BirthdaySetting;
 use App\Models\PersonalisedLearning\LearningRequest;
+use App\Models\PersonalisedLearning\LearningPlan;
 use App\Models\PersonalisedLearning\Programme;
+use App\Models\PersonalisedLearning\TutorProfile;
 use App\Models\StudentRecord;
 use App\Models\User;
 use App\Policies\PersonalisedLearning\LearningRequestPolicy;
+use App\Policies\PersonalisedLearning\LearningPlanPolicy;
 use App\Policies\PersonalisedLearning\ProgrammePolicy;
+use App\Policies\PersonalisedLearning\TutorProfilePolicy;
 use App\Services\BirthdayService;
 use App\Services\ClassPilot\Contracts\AiProvider;
 use App\Services\ClassPilot\GeminiProvider;
@@ -50,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Programme::class, ProgrammePolicy::class);
         Gate::policy(LearningRequest::class, LearningRequestPolicy::class);
+        Gate::policy(LearningPlan::class, LearningPlanPolicy::class);
+        Gate::policy(TutorProfile::class, TutorProfilePolicy::class);
 
         User::saved(function (User $user): void {
             if ($user->wasRecentlyCreated || $user->wasChanged(['birthday', 'birthday_is_private', 'school_id', 'locked', 'deleted_at', 'name', 'profile_photo_path'])) {
