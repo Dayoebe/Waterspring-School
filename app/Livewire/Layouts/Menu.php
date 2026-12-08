@@ -312,6 +312,20 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Individual Learning Plans',
+                'icon' => 'fas fa-list-check',
+                'route' => 'personalised-learning.plans',
+                'permissions' => ['view personalised learning', 'manage personalised learning plans', 'manage assigned learning plans'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Personalised Learning Tutors',
+                'icon' => 'fas fa-chalkboard-user',
+                'route' => 'personalised-learning.tutors',
+                'permissions' => ['manage personalised learning tutors', 'manage personalised learning plans'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Assignments',
                 'icon' => 'fas fa-clipboard-list',
                 'route' => 'assignments.index',
