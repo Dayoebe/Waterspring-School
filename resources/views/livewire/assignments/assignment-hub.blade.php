@@ -77,10 +77,33 @@
                     @if($questions !== [])
                         <div class="mt-4 grid gap-3 lg:grid-cols-2">@foreach($questions as $index => $question)<article wire:key="draft-question-{{ $index }}" class="rounded-xl border {{ $editingQuestionIndex === $index ? 'border-violet-300 bg-violet-50 ring-2 ring-violet-100' : 'border-slate-200 bg-white' }} p-4"><div class="flex items-start justify-between gap-3"><span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-slate-600">Q{{ $index + 1 }} · {{ $questionTypes[$question['type']] }}</span><span class="text-xs font-black text-slate-500">{{ $question['points'] + 0 }} {{ ($question['points'] + 0) == 1 ? 'mark' : 'marks' }}</span></div><p class="mt-3 text-sm font-bold leading-6 text-slate-900">{{ $question['prompt'] }}</p>@if(($question['correct_answers'] ?? []) !== [])<div class="mt-3 rounded-lg bg-emerald-50 px-3 py-2"><p class="text-[11px] font-black uppercase tracking-wide text-emerald-700">Model answer</p><p class="mt-1 line-clamp-2 text-xs leading-5 text-emerald-900">{{ implode(', ', $question['correct_answers']) }}</p></div>@endif<div class="mt-3 flex justify-end gap-2 border-t border-slate-100 pt-3"><button type="button" wire:click="editQuestion({{ $index }})" class="rounded-lg border border-violet-200 px-3 py-1.5 text-xs font-bold text-violet-700 hover:bg-violet-50"><i class="fas fa-pen mr-1"></i>Edit</button><button type="button" wire:click="removeQuestion({{ $index }})" class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50"><i class="fas fa-trash mr-1"></i>Remove</button></div></article>@endforeach</div>
                     @endif
-                    <div class="mt-5 grid gap-4 md:grid-cols-2">
+                    <div
+                        id="assignment-question-editor"
+                        x-data
+                        x-on:assignment-question-editing.window="
+                            $nextTick(() => requestAnimationFrame(() => {
+                                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                                $el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+                                window.setTimeout(
+                                    () => $el.querySelector('[data-question-prompt]')?.focus({ preventScroll: true }),
+                                    reduceMotion ? 0 : 400
+                                );
+                            }))
+                        "
+                        class="mt-5 grid scroll-mt-24 gap-4 rounded-2xl border p-4 md:grid-cols-2 {{ $editingQuestionIndex !== null ? 'border-violet-300 bg-violet-50/60 shadow-sm ring-2 ring-violet-100' : 'border-slate-200 bg-white' }}"
+                    >
+                        <div class="flex flex-wrap items-start justify-between gap-3 md:col-span-2">
+                            <div>
+                                <h4 class="font-semibold text-slate-900">{{ $editingQuestionIndex !== null ? 'Editing question '.($editingQuestionIndex + 1) : 'Add a question' }}</h4>
+                                <p class="mt-1 text-sm text-slate-600">{{ $editingQuestionIndex !== null ? 'Update the fields below, then select Update question.' : 'Build the questions learners will answer.' }}</p>
+                            </div>
+                            @if($editingQuestionIndex !== null)
+                                <span class="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700" aria-live="polite">Edit mode</span>
+                            @endif
+                        </div>
                         <div><label class="mb-1 block text-xs font-bold text-slate-600">Question type</label><select wire:model.live="questionType" class="w-full rounded-xl border-slate-300 text-sm">@foreach($questionTypes as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
                         <div><label class="mb-1 block text-xs font-bold text-slate-600">Marks</label><input type="number" min="0.01" step="0.01" wire:model="questionPoints" class="w-full rounded-xl border-slate-300 text-sm">@error('questionPoints')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
-                        <div class="md:col-span-2"><label class="mb-1 block text-xs font-bold text-slate-600">Question</label><textarea rows="3" wire:model="questionPrompt" class="w-full rounded-xl border-slate-300 text-sm" placeholder="Enter the question students will answer"></textarea>@error('questionPrompt')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
+                        <div class="md:col-span-2"><label class="mb-1 block text-xs font-bold text-slate-600">Question</label><textarea rows="3" wire:model="questionPrompt" data-question-prompt class="w-full rounded-xl border-slate-300 text-sm" placeholder="Enter the question students will answer"></textarea>@error('questionPrompt')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
                         @if(in_array($questionType, ['multiple_choice', 'multiple_select'], true))
                             <div class="md:col-span-2"><label class="mb-2 block text-xs font-bold text-slate-600">Options and correct answer</label><div class="grid gap-2 sm:grid-cols-2">@foreach($questionOptions as $optionIndex => $option)<label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2"><input type="{{ $questionType === 'multiple_choice' ? 'radio' : 'checkbox' }}" wire:model="questionCorrectAnswers" value="{{ $option }}" @disabled(blank($option)) class="border-slate-300 text-red-600 focus:ring-red-500"><input wire:model.live.debounce.300ms="questionOptions.{{ $optionIndex }}" class="min-w-0 flex-1 border-0 p-1 text-sm focus:ring-0" placeholder="Option {{ $optionIndex + 1 }}"></label>@endforeach</div>@error('questionOptions')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror @error('questionCorrectAnswers')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
                         @elseif($questionType === 'true_false')

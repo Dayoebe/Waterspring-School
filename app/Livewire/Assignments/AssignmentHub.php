@@ -204,6 +204,7 @@ class AssignmentHub extends Component
         $this->questionExplanation = (string) ($question['explanation'] ?? '');
         $this->questionRequired = (bool) ($question['is_required'] ?? true);
         $this->resetValidation();
+        $this->dispatch('assignment-question-editing');
     }
 
     public function cancelQuestionEdit(): void
