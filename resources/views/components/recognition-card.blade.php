@@ -18,6 +18,9 @@
     <div class="p-5">
         <div class="flex flex-wrap items-center gap-2">
             <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{{ $recognition->category_label }}</span>
+            @if($recognition->dojoWinner?->status === 'approved' && \App\Models\DojoSetting::query()->where('school_id', $recognition->school_id)->value('show_score_publicly'))
+                <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-900"><i class="fas fa-star mr-1"></i>{{ $recognition->dojoWinner->winning_points }} Dojo points</span>
+            @endif
             <span class="text-xs font-semibold text-slate-500">{{ $recognition->week_start_date->format('M j') }}–{{ $recognition->week_end_date->format('M j, Y') }}</span>
         </div>
         @unless($compact)

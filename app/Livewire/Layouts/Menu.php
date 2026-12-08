@@ -593,6 +593,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Water Spring Dojo',
+                'icon' => 'fas fa-star',
+                'route' => 'dojo.index',
+                'permissions' => ['view dojo'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Face of the Week',
                 'icon' => 'fas fa-award',
                 'route' => 'recognitions.index',

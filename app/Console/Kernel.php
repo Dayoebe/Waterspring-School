@@ -43,6 +43,11 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping()
             ->onOneServer();
 
+        $schedule->command('dojo:calculate-weekly')
+            ->hourly()
+            ->withoutOverlapping()
+            ->onOneServer();
+
         $schedule->command('birthdays:send-automated')
             ->hourly()
             ->withoutOverlapping()

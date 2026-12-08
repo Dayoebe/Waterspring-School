@@ -67,6 +67,7 @@ use App\Livewire\Dashboard\ExecutiveReport;
 use App\Livewire\Dashboard\PerformanceTrends;
 use App\Livewire\Dashboard\TeacherResponsibilities;
 use App\Livewire\Discipline\ManageDisciplineIncidents;
+use App\Livewire\Dojo\DojoHub;
 use App\Livewire\Events\FamilyEvents;
 use App\Livewire\Events\ManageEvents;
 use App\Livewire\Fees\FeeInvoiceDetail;
@@ -299,6 +300,10 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/student-life/house-points', HousePointsHub::class)
         ->middleware('permission:view house points')
         ->name('house-points.index');
+
+    Route::get('/student-life/dojo', DojoHub::class)
+        ->middleware('permission:view dojo')
+        ->name('dojo.index');
 
     Route::get('/dashboard/intervention-alerts', SmartInterventionHub::class)
         ->middleware('permission:access intervention alerts')

@@ -75,6 +75,11 @@ class StudentRecognition extends Model
         return $this->hasOne(StudentActivityRecord::class);
     }
 
+    public function dojoWinner()
+    {
+        return $this->hasOne(DojoWeeklyWinner::class);
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', 'published')->whereNotNull('published_at');

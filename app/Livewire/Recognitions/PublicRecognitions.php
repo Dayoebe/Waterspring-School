@@ -39,7 +39,7 @@ class PublicRecognitions extends Component
             ?? School::query()->latest('id')->first();
         $schoolId = $school?->id ?? 0;
         $weekStart = now('Africa/Lagos')->startOfWeek(Carbon::MONDAY)->toDateString();
-        $base = StudentRecognition::query()->where('school_id', $schoolId)->publiclyVisible()->with(['student', 'myClass', 'academicYear']);
+        $base = StudentRecognition::query()->where('school_id', $schoolId)->publiclyVisible()->with(['student', 'myClass', 'academicYear', 'dojoWinner']);
         $current = (clone $base)->whereDate('week_start_date', $weekStart)->orderBy('my_class_id')->get();
         $archive = (clone $base)
             ->when($this->classFilter, fn ($q) => $q->where('my_class_id', $this->classFilter))
