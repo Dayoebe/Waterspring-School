@@ -23,6 +23,7 @@ use App\Models\Syllabus;
 use App\Models\Timetable;
 use App\Models\User;
 use App\Models\Weekday;
+use App\Services\Dashboard\AssignmentStatusSummary;
 use App\Services\Dashboard\DashboardMetrics;
 use App\Services\Fees\FeeOutstandingBalanceService;
 use App\Support\ResultPublicationStatus;
@@ -56,6 +57,8 @@ class DashboardStats extends Component
     public $featureGroups = [];
 
     public $attentionItems = [];
+
+    public $assignmentPanel = [];
 
     public $availableActionCount = 0;
 
@@ -121,6 +124,7 @@ class DashboardStats extends Component
         $this->loadSnapshot($user);
         $this->loadQuickActions($user);
         $this->loadAttentionItems($user);
+        $this->assignmentPanel = app(AssignmentStatusSummary::class)->forUser($user);
 
         if ($this->isStaff && ! $this->isRestrictedTeacher) {
             $this->loadStats($user);
