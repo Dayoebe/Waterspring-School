@@ -32,7 +32,10 @@ class AssignmentNotificationService
             $deliveries->push([$student, 'student']);
         }
         foreach ($student->parents as $parent) {
-            if (! $parent->locked && filled($parent->email)) {
+            if ($parent->school_id === $assignment->school_id
+                && $parent->hasRole('parent')
+                && ! $parent->locked
+                && filled($parent->email)) {
                 $deliveries->push([$parent, 'parent']);
             }
         }
@@ -76,7 +79,10 @@ class AssignmentNotificationService
             $deliveries->push([$student, 'student']);
         }
         foreach ($student->parents as $parent) {
-            if (! $parent->locked && filled($parent->email)) {
+            if ($parent->school_id === $assignment->school_id
+                && $parent->hasRole('parent')
+                && ! $parent->locked
+                && filled($parent->email)) {
                 $deliveries->push([$parent, 'parent']);
             }
         }
