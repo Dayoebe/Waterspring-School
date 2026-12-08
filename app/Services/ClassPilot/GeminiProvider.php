@@ -17,12 +17,12 @@ class GeminiProvider implements AiProvider
 
     public function model(): string
     {
-        return (string) config('class-pilot.model');
+        return (string) config('class-pilot.providers.gemini.model');
     }
 
     public function configured(): bool
     {
-        return filled(config('class-pilot.api_key'));
+        return filled(config('class-pilot.providers.gemini.api_key'));
     }
 
     public function generate(string $system, string $prompt, ?array $schema = null): array
@@ -31,14 +31,14 @@ class GeminiProvider implements AiProvider
             throw new ClassPilotException('ClassPilot AI is not configured. An administrator must add the Gemini API key.');
         }
 
-        $url = rtrim((string) config('class-pilot.base_url'), '/').'/models/'.rawurlencode($this->model()).':generateContent';
+        $url = rtrim((string) config('class-pilot.providers.gemini.base_url'), '/').'/models/'.rawurlencode($this->model()).':generateContent';
         $attempts = max(1, (int) config('class-pilot.retries') + 1);
 
         try {
             $response = Http::acceptJson()
                 ->timeout((int) config('class-pilot.timeout'))
                 ->retry($attempts, 750, fn ($exception) => $this->shouldRetry($exception), throw: false)
-                ->withQueryParameters(['key' => config('class-pilot.api_key')])
+                ->withQueryParameters(['key' => config('class-pilot.providers.gemini.api_key')])
                 ->post($url, [
                     'systemInstruction' => ['parts' => [['text' => $system]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],

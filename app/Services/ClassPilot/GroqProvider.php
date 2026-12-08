@@ -17,12 +17,12 @@ class GroqProvider implements AiProvider
 
     public function model(): string
     {
-        return (string) config('class-pilot.model');
+        return (string) config('class-pilot.providers.groq.model');
     }
 
     public function configured(): bool
     {
-        return filled(config('class-pilot.api_key'));
+        return filled(config('class-pilot.providers.groq.api_key'));
     }
 
     public function generate(string $system, string $prompt, ?array $schema = null): array
@@ -36,10 +36,10 @@ class GroqProvider implements AiProvider
         try {
             $response = Http::acceptJson()
                 ->asJson()
-                ->withToken((string) config('class-pilot.api_key'))
+                ->withToken((string) config('class-pilot.providers.groq.api_key'))
                 ->timeout((int) config('class-pilot.timeout'))
                 ->retry($attempts, 750, fn ($exception) => $this->shouldRetry($exception), throw: false)
-                ->post(rtrim((string) config('class-pilot.base_url'), '/').'/chat/completions', [
+                ->post(rtrim((string) config('class-pilot.providers.groq.base_url'), '/').'/chat/completions', [
                     'model' => $this->model(),
                     'messages' => [
                         ['role' => 'system', 'content' => $system],

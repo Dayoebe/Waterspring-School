@@ -9,6 +9,8 @@ use App\Services\BirthdayService;
 use App\Services\ClassPilot\Contracts\AiProvider;
 use App\Services\ClassPilot\GeminiProvider;
 use App\Services\ClassPilot\GroqProvider;
+use App\Services\ClassPilot\OpenRouterProvider;
+use App\Services\ClassPilot\ResilientAiProvider;
 use App\Support\SiteSettings;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -27,10 +29,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Schema::defaultStringLength(100);
         $this->app->bind(AiProvider::class, function ($app) {
-            return match (config('class-pilot.provider')) {
+            return new ResilientAiProvider([
+                'gemini' => $app->make(GeminiProvider::class),
                 'groq' => $app->make(GroqProvider::class),
-                default => $app->make(GeminiProvider::class),
-            };
+                'openrouter' => $app->make(OpenRouterProvider::class),
+            ]);
         });
     }
 

@@ -15,7 +15,7 @@ The feature does not create curriculum. If no qualifying content exists, visitor
 
 ## AI teaching
 
-`App\Services\OpenLearning\Tutor` reuses the existing `App\Services\ClassPilot\Contracts\AiProvider` binding. In production, set ClassPilot to Groq:
+`App\Services\OpenLearning\Tutor` reuses the existing `App\Services\ClassPilot\Contracts\AiProvider` binding. In production, Groq can remain primary with OpenRouter as the automatic backup:
 
 ```dotenv
 CLASS_PILOT_ENABLED=true
@@ -23,6 +23,10 @@ CLASS_PILOT_PROVIDER=groq
 GROQ_API_KEY=
 GROQ_MODEL=openai/gpt-oss-20b
 GROQ_BASE_URL=https://api.groq.com/openai/v1
+OPENROUTER_API_KEY=
+OPENROUTER_MODEL=openai/gpt-oss-20b
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+CLASS_PILOT_FALLBACK_ENABLED=true
 ```
 
 All provider requests are server-side. The tutor sends bounded published curriculum context, selected teaching style, the current section, and a limited recent conversation. Structured JSON responses are validated before they enter session state. AI and curriculum text are rendered as escaped text, not raw HTML.
@@ -68,10 +72,10 @@ If `OPEN_LEARNING_SCHOOL_ID` is absent, the resolver selects the first Waterspri
 
 ## Deployment
 
-1. Configure the public school and one supported ClassPilot provider. Groq is the documented production example, not a hard requirement in code.
+1. Configure the public school and at least one supported ClassPilot provider. Configure both Groq and OpenRouter for provider continuity.
 2. Run `php artisan migrate --force`.
 3. Clear cached configuration with `php artisan optimize:clear` (or rebuild deployment caches).
 4. Build frontend assets with `npm run build`.
 5. Publish at least one scheme with topics for the current academic year through the existing curriculum dashboard.
 
-Automated tests must use a dedicated database named `testing` or ending in `_test`/`_testing`. They mock the AI provider and must never call Groq.
+Automated tests must use a dedicated database named `testing` or ending in `_test`/`_testing`. They mock the AI provider and must never call a live provider.

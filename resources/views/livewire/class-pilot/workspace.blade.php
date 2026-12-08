@@ -13,7 +13,7 @@
                 </div>
                 <div class="rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-sm backdrop-blur">
                     <span class="block text-xs font-bold uppercase tracking-wider text-cyan-200">AI status</span>
-                    <span class="mt-1 block font-semibold">{{ config('class-pilot.enabled') && config('class-pilot.api_key') ? 'Ready' : 'Setup required' }}</span>
+                    <span class="mt-1 block font-semibold">{{ config('class-pilot.enabled') && app(\App\Services\ClassPilot\Contracts\AiProvider::class)->configured() ? 'Ready' : 'Setup required' }}</span>
                 </div>
             </div>
         </div>
@@ -35,9 +35,9 @@
         </nav>
     </section>
 
-    @if(!config('class-pilot.api_key'))
+    @if(!app(\App\Services\ClassPilot\Contracts\AiProvider::class)->configured())
         <div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            <strong>AI generation is not configured.</strong> An administrator needs to add <code>{{ config('class-pilot.provider') === 'groq' ? 'GROQ_API_KEY' : 'GEMINI_API_KEY' }}</code> on the server. Your existing records remain available and ClassPilot will not create pretend responses.
+            <strong>AI generation is not configured.</strong> An administrator needs to add a supported provider API key on the server. Your existing records remain available and ClassPilot will not create pretend responses.
         </div>
     @endif
     @if($error)<div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800" role="alert">{{ $error }}</div>@endif
