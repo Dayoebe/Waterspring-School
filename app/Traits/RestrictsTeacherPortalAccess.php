@@ -25,6 +25,7 @@ trait RestrictsTeacherPortalAccess
             'dashboard',
             'dashboard.responsibilities',
             'class-pilot.workspace',
+            'personalised-learning.*',
             'assignments.*',
             'calendar.index',
             'resources.index',

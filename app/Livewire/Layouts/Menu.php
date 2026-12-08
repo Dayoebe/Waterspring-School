@@ -298,6 +298,13 @@ class Menu extends Component
             ['header' => 'Teaching & Learning'],
             [
                 'type' => 'menu-item',
+                'text' => 'Personalised Learning',
+                'icon' => 'fas fa-route',
+                'route' => 'personalised-learning.index',
+                'permissions' => ['view personalised learning', 'manage personalised learning programmes', 'coordinate personalised learning'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Assignments',
                 'icon' => 'fas fa-clipboard-list',
                 'route' => 'assignments.index',

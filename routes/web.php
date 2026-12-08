@@ -84,6 +84,7 @@ use App\Livewire\Parents\ManageParents;
 use App\Livewire\Parents\ManageWeeklyDigest;
 use App\Livewire\Parents\ParentDetail;
 use App\Livewire\Parents\WeeklyDigest;
+use App\Livewire\PersonalisedLearning\Workspace as PersonalisedLearningWorkspace;
 use App\Livewire\Recognitions\ManageRecognitions;
 use App\Livewire\Resources\LibraryBorrowing;
 use App\Livewire\Resources\ManageSchoolResources;
@@ -334,6 +335,10 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/dashboard/class-pilot', Workspace::class)
         ->middleware('permission:access classpilot')
         ->name('class-pilot.workspace');
+
+    Route::get('/dashboard/personalised-learning', PersonalisedLearningWorkspace::class)
+        ->middleware('permission:view personalised learning|manage personalised learning programmes|coordinate personalised learning')
+        ->name('personalised-learning.index');
 
     Route::get('/dashboard/assignments', AssignmentHub::class)
         ->middleware([

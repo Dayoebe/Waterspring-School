@@ -1,0 +1,89 @@
+# Water Spring Personalised Learning (WSPL)
+
+Tagline: **Every learner is different. Every learning journey should be different.**
+
+## Architecture decisions
+
+- WSPL extends the existing Laravel 12 and Livewire 3 application; it does not introduce another login, student, parent, staff, payment, notification, storage, assignment, assessment, or AI-provider system.
+- All WSPL records are school-scoped. Existing `users`, `student_records`, parent links, classes, academic periods, fee ledgers, audit events, media storage, assignments and ClassPilot providers remain the sources of truth.
+- Sensitive support information must be authorised on the server and exposed only to the student, verified guardians, assigned tutors/coordinators, and explicitly authorised school staff.
+- AI output is advisory and reviewable. It cannot diagnose learners, assign medical/disability labels, approve enrolment, alter an approved plan, publish formal material, or issue final academic grades without human review.
+- Historical requests, consent, plans, baselines, reviews, tutor assignments and progress records will be append-only or versioned where appropriate. Archiving a programme must not erase learning history.
+- Group learning uses shared delivery while retaining individual objectives, assessment, attendance and progress records.
+
+## Existing infrastructure reused
+
+- Roles and permissions: Spatie Laravel Permission plus `PermissionMatrix` and `permissions:sync`.
+- School and family scope: `User`, `StudentRecord`, `ParentRecord`, `MyClass`, academic-year placement helpers and `StudentRecordAccessService` patterns.
+- Accountability: immutable `AuditEvent` records through `AuditTrail`.
+- Learning work: existing assignments, CBT, Open Learning, schemes, portfolio and student-support modules.
+- Finance: existing fees, invoices, payment attempts, Paystack and Flutterwave services.
+- AI: ClassPilot's replaceable Groq, Gemini and OpenRouter provider boundary.
+- Files: existing Cloudinary/local storage and protected-download conventions.
+- UI: existing dashboard layout, Livewire menu, Tailwind and Alpine.
+
+## Delivery checklist
+
+### Phase 1 — Foundation
+
+- [x] Repository and architecture mapping
+- [x] School-scoped pathway and programme schema
+- [x] Programme/pathway models and relationships
+- [x] Safe incremental migrations
+- [x] WSPL permission catalogue and restricted external-tutor role
+- [x] Programme policy and server-side authorisation
+- [x] Default configurable pathways
+- [x] Programme create/edit/activate/deactivate/archive workflow
+- [x] Target classes, delivery methods, pricing and approval configuration
+- [x] Coordinator assignment
+- [x] Audit events for sensitive management changes
+- [x] Dashboard route and role-aware navigation
+- [ ] Browser acceptance with representative role accounts
+
+### Phase 2 — Enrolment
+
+- [ ] Parent, student and teacher-recommended request entry points
+- [ ] Request status history and confidential observations
+- [ ] Review, assessment-required, escalation, approval and rejection workflow
+- [ ] Parent consent and notifications
+
+### Phase 3 — Learning plans and tutors
+
+- [ ] Versioned individual learning plans and measurable objectives
+- [ ] Immutable baseline assessments and progress reviews
+- [ ] Internal tutor profiles and restricted verified external tutors
+- [ ] Tutor assignment history, capacity and availability
+
+### Phase 4 — Courses and learning delivery
+
+- [ ] Programme/course/module/lesson/activity hierarchy
+- [ ] Reviewed resources and protected in-site document viewing
+- [ ] Individual and group learning arrangements
+- [ ] Physical, online and self-paced sessions
+- [ ] Scheduling, attendance and lesson progress
+- [ ] Student, parent, teacher and coordinator learning dashboards
+
+### Phase 5 — Assessments and progress
+
+- [x] Existing assignment recipient targeting supports whole class, one student and selected student groups
+- [ ] Link existing assignments/CBT to courses, lessons and learning objectives
+- [ ] Assessment attempts, history and objective-level progress
+- [ ] Parent progress reports and confidential teacher observations
+
+### Phase 6 — AI learning engine
+
+- [ ] Context-limited student tutor with rate limits and conversation ownership
+- [ ] Teacher resource assistant with mandatory review
+- [ ] Advisory progress suggestions with human approval
+- [ ] Usage tracking, feedback and provider-failure handling
+
+### Phase 7 — Finance and advanced features
+
+- [ ] Extend existing invoice/payment infrastructure for WSPL pricing
+- [ ] Scholarships, sponsorships and fee-waiver history
+- [ ] Portfolio milestones and completion-controlled certificates
+- [ ] Programme reporting, retention controls and final security/performance review
+
+## Deployment
+
+Deployment must run the normal incremental migration pipeline and `php artisan permissions:sync-matrix`. Never use `migrate:fresh` or `migrate:refresh`. Production role and browser acceptance should be completed after deployment with representative non-sensitive accounts.
