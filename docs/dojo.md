@@ -1,6 +1,8 @@
 # Water Spring Dojo
 
-Water Spring Dojo is the school's integrated positive-recognition module. It records academic achievement and positive character without replacing the existing House or Face of the Week systems.
+Water Spring Dojo is the school's integrated positive-recognition module. It records academic achievement and positive character while reusing existing House membership and Face of the Week records.
+
+Dojo is the single user-facing points programme. The former House Points page is retired and redirects to Dojo. Existing House memberships and historical House ledger records are retained, while new Dojo transactions produce the House standings shown inside Dojo.
 
 ## Access
 

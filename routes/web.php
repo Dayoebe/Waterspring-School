@@ -297,8 +297,7 @@ Route::middleware($schoolContextMiddleware)->group(function () {
         ->name('students.portfolio');
 
     Route::get('/student-life/house-points', fn () => redirect()->route('dojo.index'))
-        ->middleware('permission:view dojo')
-        ->name('house-points.index');
+        ->middleware('permission:view dojo');
 
     Route::get('/student-life/dojo', DojoHub::class)
         ->middleware('permission:view dojo')

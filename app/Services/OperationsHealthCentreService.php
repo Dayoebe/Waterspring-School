@@ -120,7 +120,7 @@ class OperationsHealthCentreService
             ['content_reviews', 'school_id', 'status', 'pending', 'moderation', 'Content moderation queue', 'media.index', 'high'],
             ['student_portfolio_items', 'school_id', 'status', 'pending', 'portfolio_approval', 'Portfolio items awaiting review', 'students.portfolio', 'medium'],
             ['student_activity_records', 'school_id', 'approval_status', 'pending', 'activity_approval', 'Growth records awaiting review', 'students.growth-timeline', 'medium'],
-            ['house_point_awards', 'school_id', 'status', 'pending', 'house_approval', 'Sensitive house-point awards awaiting review', 'house-points.index', 'high'],
+            ['house_point_awards', 'school_id', 'status', 'pending', 'house_approval', 'Legacy house-point awards awaiting review', 'dojo.index', 'high'],
         ];
         $issues = [];
         foreach ($definitions as [$table, $schoolColumn, $statusColumn, $status, $type, $title, $route, $severity]) {

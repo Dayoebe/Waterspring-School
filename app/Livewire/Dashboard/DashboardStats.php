@@ -10,6 +10,7 @@ use App\Models\ContactMessage;
 use App\Models\CustomTimetableItem;
 use App\Models\DojoAward;
 use App\Models\DojoPointTransaction;
+use App\Models\DojoSetting;
 use App\Models\DojoStudentBadge;
 use App\Models\Exam;
 use App\Models\MyClass;
@@ -29,7 +30,6 @@ use App\Models\User;
 use App\Models\Weekday;
 use App\Services\Dashboard\AssignmentStatusSummary;
 use App\Services\Dashboard\DashboardMetrics;
-use App\Services\DojoService;
 use App\Services\Fees\FeeOutstandingBalanceService;
 use App\Support\ResultPublicationStatus;
 use App\Support\TeacherResponsibilityBuilder;
@@ -1374,9 +1374,9 @@ class DashboardStats extends Component
             return;
         }
 
-        $settings = app(DojoService::class)->ensureDefaults((int) $user->school_id, $user->id);
-        $weekStart = now('Africa/Lagos')->startOfWeek((int) $settings->week_starts_on)
-            ->setTimeFromTimeString((string) $settings->week_starts_at);
+        $settings = DojoSetting::query()->where('school_id', $user->school_id)->first();
+        $weekStart = now('Africa/Lagos')->startOfWeek((int) ($settings?->week_starts_on ?? 1))
+            ->setTimeFromTimeString((string) ($settings?->week_starts_at ?? '00:00:00'));
         $query = DojoPointTransaction::query()->where('school_id', $user->school_id);
         $context = 'School-wide approved activity';
 

@@ -593,6 +593,53 @@
             </section>
         @endif
 
+        @if($dojoPanel !== [])
+            <section class="overflow-hidden rounded-3xl border border-violet-200 bg-white shadow-sm">
+                <div class="flex flex-col gap-4 bg-violet-950 px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Achievement · Character · Houses</p>
+                        <h3 class="mt-1 text-2xl font-black">Water Spring Dojo</h3>
+                        <p class="mt-2 text-sm text-violet-100">{{ $dojoPanel['context'] }}</p>
+                    </div>
+                    <a href="{{ route('dojo.index') }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-violet-950" wire:navigate>
+                        Open Dojo <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+                <div class="grid gap-3 p-5 sm:grid-cols-2 {{ $isStaff ? 'xl:grid-cols-5' : 'xl:grid-cols-4' }}">
+                    <article class="rounded-2xl border border-violet-100 bg-violet-50 p-4">
+                        <p class="text-xs font-bold uppercase tracking-wide text-violet-700">Current term</p>
+                        <p class="mt-2 text-3xl font-black text-violet-950">{{ number_format($dojoPanel['term_points']) }}</p>
+                        <p class="mt-1 text-xs text-slate-600">Approved net points</p>
+                    </article>
+                    <article class="rounded-2xl border border-amber-100 bg-amber-50 p-4">
+                        <p class="text-xs font-bold uppercase tracking-wide text-amber-700">This week</p>
+                        <p class="mt-2 text-3xl font-black text-amber-900">{{ number_format($dojoPanel['week_points']) }}</p>
+                        <p class="mt-1 text-xs text-slate-600">Using the configured Dojo week</p>
+                    </article>
+                    <article class="rounded-2xl border border-sky-100 bg-sky-50 p-4">
+                        <p class="text-xs font-bold uppercase tracking-wide text-sky-700">Participants</p>
+                        <p class="mt-2 text-3xl font-black text-sky-950">{{ number_format($dojoPanel['students']) }}</p>
+                        <p class="mt-1 text-xs text-slate-600">Students with term activity</p>
+                    </article>
+                    <article class="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+                        <p class="text-xs font-bold uppercase tracking-wide text-emerald-700">Badges earned</p>
+                        <p class="mt-2 text-3xl font-black text-emerald-950">{{ number_format($dojoPanel['badges']) }}</p>
+                        <p class="mt-1 text-xs text-slate-600">For participating students</p>
+                    </article>
+                    @if($isStaff)
+                        <article class="rounded-2xl border border-rose-100 bg-rose-50 p-4">
+                            <p class="text-xs font-bold uppercase tracking-wide text-rose-700">Pending review</p>
+                            <p class="mt-2 text-3xl font-black text-rose-950">{{ number_format($dojoPanel['pending']) }}</p>
+                            <p class="mt-1 text-xs text-slate-600">Awards awaiting a decision</p>
+                        </article>
+                    @endif
+                </div>
+                <div class="border-t border-violet-100 bg-violet-50/50 px-6 py-3 text-xs font-semibold text-violet-900">
+                    House standings now live inside Dojo, so points are counted once from the approved student ledger.
+                </div>
+            </section>
+        @endif
+
         <section class="overflow-hidden rounded-3xl border border-amber-200 bg-white shadow-sm">
             <div class="flex flex-col gap-4 bg-sky-950 px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
                 <div><p class="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Face of the Week</p><h3 class="mt-1 text-2xl font-black">Celebrating this week’s excellence</h3></div>

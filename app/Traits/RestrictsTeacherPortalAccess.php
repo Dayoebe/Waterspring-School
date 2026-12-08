@@ -45,7 +45,6 @@ trait RestrictsTeacherPortalAccess
             'appointments.index',
             'clubs.index',
             'recognitions.index',
-            'house-points.index',
             'dojo.index',
             'memory-books.index',
             'students.growth-timeline',
