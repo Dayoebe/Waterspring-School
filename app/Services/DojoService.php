@@ -32,7 +32,25 @@ class DojoService
 
     public function ensureDefaults(int $schoolId, ?int $actorId = null): DojoSetting
     {
-        $settings = DojoSetting::query()->firstOrCreate(['school_id' => $schoolId]);
+        $settingDefaults = [
+            'week_starts_on' => 1,
+            'week_starts_at' => '00:00:00',
+            'week_closes_on' => 5,
+            'week_closes_at' => '17:00:00',
+            'minimum_weekly_points' => 5,
+            'prevent_consecutive_wins' => false,
+            'show_score_publicly' => true,
+            'significant_notification_points' => 10,
+        ];
+        $settings = DojoSetting::query()->firstOrCreate(['school_id' => $schoolId], $settingDefaults);
+        $missingSettings = collect($settingDefaults)->filter(
+            fn (mixed $default, string $key): bool => $settings->getRawOriginal($key) === null
+                || $settings->getRawOriginal($key) === ''
+        )->all();
+        if ($missingSettings !== []) {
+            $settings->forceFill($missingSettings)->save();
+            $settings->refresh();
+        }
         $categories = [
             ['Excellent assignment', 'academic', 5], ['Outstanding test performance', 'academic', 10],
             ['Exceptional examination performance', 'academic', 15], ['Excellent class participation', 'academic', 5],

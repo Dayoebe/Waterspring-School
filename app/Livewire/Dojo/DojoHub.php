@@ -112,13 +112,13 @@ class DojoHub extends Component
         abort_unless(auth()->user()?->can('view dojo'), 403);
         $user = auth()->user();
         $settings = $service->ensureDefaults((int) $user->school_id, $user->id);
-        $this->minimumWeeklyPoints = $settings->minimum_weekly_points;
-        $this->preventConsecutiveWins = $settings->prevent_consecutive_wins;
-        $this->showScorePublicly = $settings->show_score_publicly;
-        $this->weekStartsOn = $settings->week_starts_on;
-        $this->weekStartsAt = substr($settings->week_starts_at, 0, 5);
-        $this->weekClosesOn = $settings->week_closes_on;
-        $this->weekClosesAt = substr($settings->week_closes_at, 0, 5);
+        $this->minimumWeeklyPoints = (int) ($settings->minimum_weekly_points ?? 5);
+        $this->preventConsecutiveWins = (bool) ($settings->prevent_consecutive_wins ?? false);
+        $this->showScorePublicly = (bool) ($settings->show_score_publicly ?? true);
+        $this->weekStartsOn = (int) ($settings->week_starts_on ?? 1);
+        $this->weekStartsAt = substr((string) ($settings->week_starts_at ?? '00:00:00'), 0, 5);
+        $this->weekClosesOn = (int) ($settings->week_closes_on ?? 5);
+        $this->weekClosesAt = substr((string) ($settings->week_closes_at ?? '17:00:00'), 0, 5);
 
         if ($user->hasRole('student')) {
             $this->profileStudentId = (string) $user->id;
