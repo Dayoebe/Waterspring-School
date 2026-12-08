@@ -3,12 +3,12 @@
 namespace App\Providers;
 
 use App\Models\BirthdaySetting;
-use App\Models\PersonalisedLearning\Programme;
 use App\Models\PersonalisedLearning\LearningRequest;
+use App\Models\PersonalisedLearning\Programme;
 use App\Models\StudentRecord;
 use App\Models\User;
-use App\Policies\PersonalisedLearning\ProgrammePolicy;
 use App\Policies\PersonalisedLearning\LearningRequestPolicy;
+use App\Policies\PersonalisedLearning\ProgrammePolicy;
 use App\Services\BirthdayService;
 use App\Services\ClassPilot\Contracts\AiProvider;
 use App\Services\ClassPilot\GeminiProvider;
