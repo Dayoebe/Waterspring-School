@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Models\BirthdaySetting;
 use App\Models\PersonalisedLearning\Programme;
+use App\Models\PersonalisedLearning\LearningRequest;
 use App\Models\StudentRecord;
 use App\Models\User;
 use App\Policies\PersonalisedLearning\ProgrammePolicy;
+use App\Policies\PersonalisedLearning\LearningRequestPolicy;
 use App\Services\BirthdayService;
 use App\Services\ClassPilot\Contracts\AiProvider;
 use App\Services\ClassPilot\GeminiProvider;
@@ -47,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Gate::policy(Programme::class, ProgrammePolicy::class);
+        Gate::policy(LearningRequest::class, LearningRequestPolicy::class);
 
         User::saved(function (User $user): void {
             if ($user->wasRecentlyCreated || $user->wasChanged(['birthday', 'birthday_is_private', 'school_id', 'locked', 'deleted_at', 'name', 'profile_photo_path'])) {

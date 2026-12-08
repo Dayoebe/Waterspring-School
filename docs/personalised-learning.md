@@ -1,4 +1,4 @@
-# Water Spring Personalised Learning (WSPL)
+# Watersprings Personalised Learning (WSPL)
 
 Tagline: **Every learner is different. Every learning journey should be different.**
 
@@ -42,10 +42,13 @@ Tagline: **Every learner is different. Every learning journey should be differen
 
 ### Phase 2 — Enrolment
 
-- [ ] Parent, student and teacher-recommended request entry points
-- [ ] Request status history and confidential observations
-- [ ] Review, assessment-required, escalation, approval and rejection workflow
-- [ ] Parent consent and notifications
+- [x] Parent, student and teacher-recommended request entry points
+- [x] Request status history and confidential observations
+- [x] Review, assessment-required, escalation, approval and rejection workflow
+- [x] Versioned parent consent and deduplicated status notifications
+- [x] Coordinator, administrator and financial-clearance gates
+- [x] Approval snapshot and enrolment activation
+- [ ] Browser acceptance with representative role accounts
 
 ### Phase 3 — Learning plans and tutors
 

@@ -190,7 +190,7 @@
             <div class="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
                 <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-xl text-sky-800"><i class="fas fa-bookmark" aria-hidden="true"></i></span>
                 <h2 id="save-progress-title" class="mt-5 text-2xl font-black">Save your learning progress</h2>
-                <p class="mt-3 leading-7 text-slate-600">To save your learning progress permanently, sign in with your existing Water Spring student, staff or parent account.</p>
+                <p class="mt-3 leading-7 text-slate-600">To save your learning progress permanently, sign in with your existing Watersprings student, staff or parent account.</p>
                 <p class="mt-3 text-sm text-slate-500">You can continue this lesson as a guest without signing in. Open Learning does not create public accounts.</p>
                 <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" wire:click="$set('showSavePrompt', false)" class="rounded-xl border border-slate-200 px-5 py-3 font-bold text-slate-700">Keep learning as guest</button><a href="{{ route('login') }}" class="rounded-xl bg-sky-700 px-5 py-3 text-center font-black text-white hover:bg-sky-800">Sign in</a></div>
             </div>

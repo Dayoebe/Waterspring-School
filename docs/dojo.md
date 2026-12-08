@@ -1,12 +1,12 @@
-# Water Spring Dojo
+# Watersprings Dojo
 
-Water Spring Dojo is the school's integrated positive-recognition module. It records academic achievement and positive character while reusing existing House membership and Face of the Week records.
+Watersprings Dojo is the school's integrated positive-recognition module. It records academic achievement and positive character while reusing existing House membership and Face of the Week records.
 
 Dojo is the single user-facing points programme. The former House Points page is retired and redirects to Dojo. Existing House memberships and historical House ledger records are retained, while new Dojo transactions produce the House standings shown inside Dojo.
 
 ## Access
 
-Open **Student Life → Water Spring Dojo**. Teachers can score only students in classes assigned through the existing ClassPilot access rules. Students can see their own profile. A parent can see only children connected through an active, verified parent record with academic access. Principals and authorised administrators manage rules, reviews, reports and weekly nominations.
+Open **Student Life → Watersprings Dojo**. Teachers can score only students in classes assigned through the existing ClassPilot access rules. Students can see their own profile. A parent can see only children connected through an active, verified parent record with academic access. Principals and authorised administrators manage rules, reviews, reports and weekly nominations.
 
 ## Scoring and audit rules
 

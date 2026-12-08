@@ -85,6 +85,7 @@ use App\Livewire\Parents\ManageWeeklyDigest;
 use App\Livewire\Parents\ParentDetail;
 use App\Livewire\Parents\WeeklyDigest;
 use App\Livewire\PersonalisedLearning\Workspace as PersonalisedLearningWorkspace;
+use App\Livewire\PersonalisedLearning\Requests as PersonalisedLearningRequests;
 use App\Livewire\Recognitions\ManageRecognitions;
 use App\Livewire\Resources\LibraryBorrowing;
 use App\Livewire\Resources\ManageSchoolResources;
@@ -339,6 +340,10 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/dashboard/personalised-learning', PersonalisedLearningWorkspace::class)
         ->middleware('permission:view personalised learning|manage personalised learning programmes|coordinate personalised learning')
         ->name('personalised-learning.index');
+
+    Route::get('/dashboard/personalised-learning/requests', PersonalisedLearningRequests::class)
+        ->middleware('permission:view personalised learning|request personalised learning|recommend personalised learning|review personalised learning requests|approve personalised learning|coordinate personalised learning')
+        ->name('personalised-learning.requests');
 
     Route::get('/dashboard/assignments', AssignmentHub::class)
         ->middleware([

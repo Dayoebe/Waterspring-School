@@ -342,7 +342,7 @@ class Workspace extends Component
         $state['saved_record_id'] = $record->id;
         $store->put($state);
         $store->claim($user->id);
-        $this->notice = 'Your learning progress has been saved to your Water Spring account.';
+        $this->notice = 'Your learning progress has been saved to your Watersprings account.';
         $this->showSavePrompt = false;
     }
 

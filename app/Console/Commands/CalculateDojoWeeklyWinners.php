@@ -11,7 +11,7 @@ class CalculateDojoWeeklyWinners extends Command
 {
     protected $signature = 'dojo:calculate-weekly {--school=} {--week-start=}';
 
-    protected $description = 'Calculate idempotent class-specific Water Spring Dojo weekly summaries and nominations';
+    protected $description = 'Calculate idempotent class-specific Watersprings Dojo weekly summaries and nominations';
 
     public function handle(DojoService $service): int
     {

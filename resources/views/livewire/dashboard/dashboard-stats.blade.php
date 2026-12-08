@@ -598,7 +598,7 @@
                 <div class="flex flex-col gap-4 bg-violet-950 px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <p class="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Achievement · Character · Houses</p>
-                        <h3 class="mt-1 text-2xl font-black">Water Spring Dojo</h3>
+                        <h3 class="mt-1 text-2xl font-black">Watersprings Dojo</h3>
                         <p class="mt-2 text-sm text-violet-100">{{ $dojoPanel['context'] }}</p>
                     </div>
                     <a href="{{ route('dojo.index') }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-violet-950" wire:navigate>

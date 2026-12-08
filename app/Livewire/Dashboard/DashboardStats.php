@@ -658,7 +658,7 @@ class DashboardStats extends Component
                 'permissions' => ['manage school settings'],
             ],
             [
-                'title' => 'Water Spring Dojo',
+                'title' => 'Watersprings Dojo',
                 'description' => 'Recognise achievement and character, review progress, badges, and House standings.',
                 'icon' => 'fas fa-star',
                 'route' => 'dojo.index',

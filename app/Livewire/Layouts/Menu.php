@@ -305,6 +305,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Learning Requests',
+                'icon' => 'fas fa-clipboard-check',
+                'route' => 'personalised-learning.requests',
+                'permissions' => ['view personalised learning', 'request personalised learning', 'recommend personalised learning', 'review personalised learning requests', 'approve personalised learning', 'coordinate personalised learning'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Assignments',
                 'icon' => 'fas fa-clipboard-list',
                 'route' => 'assignments.index',
@@ -600,7 +607,7 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
-                'text' => 'Water Spring Dojo',
+                'text' => 'Watersprings Dojo',
                 'icon' => 'fas fa-star',
                 'route' => 'dojo.index',
                 'permissions' => ['view dojo'],
