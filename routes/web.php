@@ -75,7 +75,6 @@ use App\Livewire\Fees\ManageFeeCategories;
 use App\Livewire\Fees\ManageFeeInvoices;
 use App\Livewire\Fees\ManageFees;
 use App\Livewire\Gallery\ManageGallery;
-use App\Livewire\Houses\HousePointsHub;
 use App\Livewire\Interventions\SmartInterventionHub;
 use App\Livewire\Media\ManageMediaLibrary;
 use App\Livewire\MemoryBooks\MemoryBookStudio;
@@ -297,8 +296,8 @@ Route::middleware($schoolContextMiddleware)->group(function () {
         ->middleware('permission:manage student portfolio|view own portfolio|view child portfolio')
         ->name('students.portfolio');
 
-    Route::get('/student-life/house-points', HousePointsHub::class)
-        ->middleware('permission:view house points')
+    Route::get('/student-life/house-points', fn () => redirect()->route('dojo.index'))
+        ->middleware('permission:view dojo')
         ->name('house-points.index');
 
     Route::get('/student-life/dojo', DojoHub::class)

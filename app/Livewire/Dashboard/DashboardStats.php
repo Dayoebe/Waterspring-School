@@ -8,9 +8,13 @@ use App\Models\ClubActivity;
 use App\Models\ClubWeeklyAgenda;
 use App\Models\ContactMessage;
 use App\Models\CustomTimetableItem;
+use App\Models\DojoAward;
+use App\Models\DojoPointTransaction;
+use App\Models\DojoStudentBadge;
 use App\Models\Exam;
 use App\Models\MyClass;
 use App\Models\Notice;
+use App\Models\ParentRecord;
 use App\Models\Result;
 use App\Models\SchemeOfWork;
 use App\Models\School;
@@ -25,6 +29,7 @@ use App\Models\User;
 use App\Models\Weekday;
 use App\Services\Dashboard\AssignmentStatusSummary;
 use App\Services\Dashboard\DashboardMetrics;
+use App\Services\DojoService;
 use App\Services\Fees\FeeOutstandingBalanceService;
 use App\Support\ResultPublicationStatus;
 use App\Support\TeacherResponsibilityBuilder;
@@ -33,6 +38,7 @@ use App\Traits\RestrictsTeacherResultViewing;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 
 class DashboardStats extends Component
@@ -77,6 +83,8 @@ class DashboardStats extends Component
     public $calendarPanel = [];
 
     public $recognitionPanel = [];
+
+    public $dojoPanel = [];
 
     public $academicContext = [];
 
@@ -159,6 +167,7 @@ class DashboardStats extends Component
         }
 
         $this->loadRecognitionPanel($user);
+        $this->loadDojoPanel($user);
 
         $this->loading = false;
     }
@@ -649,6 +658,14 @@ class DashboardStats extends Component
                 'permissions' => ['manage school settings'],
             ],
             [
+                'title' => 'Water Spring Dojo',
+                'description' => 'Recognise achievement and character, review progress, badges, and House standings.',
+                'icon' => 'fas fa-star',
+                'route' => 'dojo.index',
+                'group' => 'Student Life',
+                'permissions' => ['view dojo'],
+            ],
+            [
                 'title' => 'Profile',
                 'description' => 'Update personal account information.',
                 'icon' => 'fas fa-user',
@@ -670,7 +687,7 @@ class DashboardStats extends Component
         ));
 
         $this->availableActionCount = count($availableActions);
-        $groupOrder = ['People', 'Academic', 'Assessment', 'Student Support', 'Communication', 'Operations', 'Website', 'Account'];
+        $groupOrder = ['People', 'Academic', 'Assessment', 'Student Life', 'Student Support', 'Communication', 'Operations', 'Website', 'Account'];
         $this->featureGroups = collect($availableActions)
             ->groupBy('group')
             ->sortBy(function ($actions, $group) use ($groupOrder): int {
@@ -682,23 +699,23 @@ class DashboardStats extends Component
             ->all();
         $priorityRoutes = match (true) {
             $this->isSuperAdmin => [
-                'admissions.registrations.index', 'result', 'attendance.index',
+                'dojo.index', 'admissions.registrations.index', 'result', 'attendance.index',
                 'fee-invoices.index', 'students.index', 'contacts.messages.index',
             ],
             $this->isTeacher => [
-                'dashboard.responsibilities', 'attendance.index', 'result',
+                'dojo.index', 'dashboard.responsibilities', 'attendance.index', 'result',
                 'result.view.class', 'result.view.subject', 'cbt.manage', 'syllabi.index',
             ],
             $this->isParent => [
-                'student-support.index', 'result.view.student', 'parent.student-welfare', 'result.history',
+                'dojo.index', 'student-support.index', 'result.view.student', 'parent.student-welfare', 'result.history',
                 'broadcasts.inbox', 'profile.edit',
             ],
             $this->isStudent => [
-                'cbt.exams', 'result.view.student', 'result.history',
+                'dojo.index', 'cbt.exams', 'result.view.student', 'result.history',
                 'cbt.viewer', 'broadcasts.inbox', 'profile.edit',
             ],
             default => [
-                'dashboard.responsibilities', 'students.index', 'attendance.index',
+                'dojo.index', 'dashboard.responsibilities', 'students.index', 'attendance.index',
                 'result', 'fee-invoices.index', 'notices.index',
             ],
         };
@@ -1346,6 +1363,57 @@ class DashboardStats extends Component
                 'week' => $recognition->week_start_date->format('M j').'–'.$recognition->week_end_date->format('M j, Y'),
                 'photo' => $recognition->photo_url,
             ])->values()->all();
+    }
+
+    private function loadDojoPanel(User $user): void
+    {
+        if (! $user->can('view dojo') || ! $user->school_id
+            || ! Schema::hasTable('dojo_point_transactions') || ! Schema::hasTable('dojo_settings')) {
+            $this->dojoPanel = [];
+
+            return;
+        }
+
+        $settings = app(DojoService::class)->ensureDefaults((int) $user->school_id, $user->id);
+        $weekStart = now('Africa/Lagos')->startOfWeek((int) $settings->week_starts_on)
+            ->setTimeFromTimeString((string) $settings->week_starts_at);
+        $query = DojoPointTransaction::query()->where('school_id', $user->school_id);
+        $context = 'School-wide approved activity';
+
+        if ($this->isStudent) {
+            $query->where('student_id', $user->id);
+            $context = 'Your approved achievement and character activity';
+        } elseif ($this->isParent) {
+            $studentIds = ParentRecord::query()->active()->where('user_id', $user->id)
+                ->whereNotNull('verified_at')->where('can_view_academics', true)->pluck('student_id');
+            $query->whereIn('student_id', $studentIds);
+            $context = 'Approved activity for your linked children';
+        } elseif ($this->isTeacher) {
+            $query->whereHas('award', fn ($award) => $award->where('awarded_by', $user->id));
+            $context = 'Approved points you have awarded';
+        }
+
+        $termQuery = (clone $query)
+            ->when($user->school?->academic_year_id, fn ($builder, $yearId) => $builder->where('academic_year_id', $yearId))
+            ->when($user->school?->semester_id, fn ($builder, $semesterId) => $builder->where('semester_id', $semesterId));
+        $studentIds = (clone $termQuery)->distinct()->pluck('student_id');
+        $badgeCount = DojoStudentBadge::query()
+            ->whereHas('badge', fn ($badge) => $badge->where('school_id', $user->school_id))
+            ->whereIn('student_id', $studentIds)->count();
+        $pendingAwards = 0;
+        if ($this->isStaff) {
+            $pendingAwards = DojoAward::query()->where('school_id', $user->school_id)->where('status', 'pending')
+                ->when($this->isTeacher, fn ($builder) => $builder->where('awarded_by', $user->id))->count();
+        }
+
+        $this->dojoPanel = [
+            'context' => $context,
+            'term_points' => (int) (clone $termQuery)->sum('points'),
+            'week_points' => (int) (clone $query)->where('occurred_at', '>=', $weekStart)->sum('points'),
+            'students' => $studentIds->count(),
+            'badges' => $badgeCount,
+            'pending' => $pendingAwards,
+        ];
     }
 
     private function loadTeacherPanel(User $user): void

@@ -607,13 +607,6 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
-                'text' => 'House Points & Challenges',
-                'icon' => 'fas fa-trophy',
-                'route' => 'house-points.index',
-                'permissions' => ['view house points'],
-            ],
-            [
-                'type' => 'menu-item',
                 'text' => 'School Memory Book',
                 'icon' => 'fas fa-book-open',
                 'route' => 'memory-books.index',
