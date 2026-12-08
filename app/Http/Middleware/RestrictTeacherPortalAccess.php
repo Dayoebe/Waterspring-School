@@ -19,7 +19,7 @@ class RestrictTeacherPortalAccess
 
         $user = $request->user();
 
-        if (!$this->isRestrictedTeacherPortalUser($user)) {
+        if (! $this->isRestrictedTeacherPortalUser($user)) {
             return $next($request);
         }
 
