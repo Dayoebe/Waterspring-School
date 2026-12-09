@@ -178,6 +178,7 @@ class AssignmentHub extends Component
             'is_required' => $question->is_required,
         ])->all();
         $this->showCreate = true;
+        $this->dispatch('assignment-editing');
     }
 
     public function updatedClassId(): void

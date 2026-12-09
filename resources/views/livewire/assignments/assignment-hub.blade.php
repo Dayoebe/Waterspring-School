@@ -28,7 +28,7 @@
     </section>
 
     @if ($canManage && $showCreate)
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section id="assignment-form" x-data x-on:assignment-editing.window="$nextTick(() => $el.scrollIntoView({ behavior: 'smooth', block: 'start' }))" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-5"><h2 class="text-xl font-bold text-slate-900">{{ $editingAssignmentId ? 'Edit assignment' : 'Publish an assignment' }}</h2><p class="mt-1 text-sm text-slate-500">{{ $editingAssignmentId ? 'Update the assignment details and questions.' : 'Choose the learning context, then assign the work to the whole class, one student, or a selected student group.' }}</p>@if($editingAssignmentId)<p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">Changes apply to existing recipients. Previously submitted answers remain recorded, but editing questions can change their answer review and grading.</p>@endif</div>
             <form wire:submit="saveAssignment" class="grid gap-5 md:grid-cols-2">
                 <div class="md:col-span-2"><label class="mb-1.5 block text-sm font-semibold text-slate-700">Title</label><input wire:model="title" class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm focus:border-red-500 focus:ring-red-500" placeholder="e.g. Algebra revision exercise">@error('title')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
