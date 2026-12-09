@@ -76,9 +76,10 @@ Tagline: **Every learner is different. Every learning journey should be differen
 ### Phase 5 — Assessments and progress
 
 - [x] Existing assignment recipient targeting supports whole class, one student and selected student groups
-- [ ] Link existing assignments/CBT to courses, lessons and learning objectives
-- [ ] Assessment attempts, history and objective-level progress
-- [ ] Parent progress reports and confidential teacher observations
+- [x] Link existing assignments/CBT to courses, lessons and learning objectives
+- [x] Immutable assessment attempts, history and objective-level evidence
+- [x] Versioned parent progress reports with staff-only confidential observations
+- [ ] Browser acceptance with representative manager, tutor, parent and student accounts
 
 ### Phase 6 — AI learning engine
 

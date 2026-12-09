@@ -15,8 +15,8 @@ return new class extends Migration
             $table->foreignId('course_module_id')->nullable()->constrained('pl_course_modules')->nullOnDelete();
             $table->foreignId('lesson_id')->nullable()->constrained('pl_lessons')->nullOnDelete();
             $table->string('source_type', 30);
-            $table->foreignId('assignment_id')->nullable()->constrained('assignments')->cascadeOnDelete();
-            $table->foreignId('assessment_id')->nullable()->constrained('assessments')->cascadeOnDelete();
+            $table->foreignId('assignment_id')->nullable()->constrained('assignments')->nullOnDelete();
+            $table->foreignId('assessment_id')->nullable()->constrained('assessments')->nullOnDelete();
             $table->string('title', 255);
             $table->string('status', 20)->default('active');
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();

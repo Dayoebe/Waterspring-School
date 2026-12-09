@@ -84,6 +84,7 @@ use App\Livewire\Parents\ManageParents;
 use App\Livewire\Parents\ManageWeeklyDigest;
 use App\Livewire\Parents\ParentDetail;
 use App\Livewire\Parents\WeeklyDigest;
+use App\Livewire\PersonalisedLearning\AssessmentProgressHub as PersonalisedLearningProgress;
 use App\Livewire\PersonalisedLearning\CourseStudio as PersonalisedLearningCourses;
 use App\Livewire\PersonalisedLearning\DeliveryHub as PersonalisedLearningDelivery;
 use App\Livewire\PersonalisedLearning\LearningPlans as PersonalisedLearningPlans;
@@ -364,6 +365,10 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/dashboard/personalised-learning/delivery', PersonalisedLearningDelivery::class)
         ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
         ->name('personalised-learning.delivery');
+
+    Route::get('/dashboard/personalised-learning/progress', PersonalisedLearningProgress::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning|manage personalised learning plans|manage assigned learning plans|view personalised learning reports')
+        ->name('personalised-learning.progress');
 
     Route::get('/dashboard/assignments', AssignmentHub::class)
         ->middleware([

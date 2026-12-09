@@ -19,21 +19,35 @@ use Livewire\Component;
 class AssessmentProgressHub extends Component
 {
     public string $courseId = '';
+
     public string $sourceType = 'assignment';
+
     public string $sourceId = '';
+
     public string $courseModuleId = '';
+
     public string $lessonId = '';
+
     public array $objectiveIds = [];
 
     public string $reportPlanId = '';
+
     public string $reportTitle = '';
+
     public string $periodStartsOn = '';
+
     public string $periodEndsOn = '';
+
     public string $progressSummary = '';
+
     public string $achievements = '';
+
     public string $areasForAttention = '';
+
     public string $recommendedNextSteps = '';
+
     public string $teacherComments = '';
+
     public string $confidentialObservations = '';
 
     public function mount(): void
@@ -120,6 +134,8 @@ class AssessmentProgressHub extends Component
         $access = app(PersonalisedLearningAccessService::class);
         $studentIds = $access->studentRecordIds($user);
         $staffView = $this->canManageAssessments() || $this->canManageReports() || $user->can('view personalised learning reports');
+        $canManageAssessments = $this->canManageAssessments();
+        $canManageReports = $this->canManageReports();
         $tutor = TutorProfile::query()->where('user_id', $user->id)->first();
 
         $courses = collect();
@@ -140,6 +156,11 @@ class AssessmentProgressHub extends Component
         }
 
         $reports = ProgressReport::query()
+            ->when(! $staffView, fn (Builder $query) => $query->select([
+                'id', 'school_id', 'learning_plan_id', 'version', 'title', 'period_starts_on', 'period_ends_on',
+                'progress_summary', 'achievements', 'areas_for_attention', 'recommended_next_steps', 'teacher_comments',
+                'status', 'published_at', 'created_at', 'updated_at',
+            ]))
             ->when($staffView, fn (Builder $query) => $query->whereIn('learning_plan_id', $plans->modelKeys()))
             ->when(! $staffView, fn (Builder $query) => $query->where('status', 'published')->whereHas('learningPlan', fn ($plansQuery) => $plansQuery->whereIn('student_record_id', $studentIds)))
             ->with(['learningPlan.studentRecord.user', 'objectives'])->latest('period_ends_on')->latest('version')->get();
@@ -162,7 +183,7 @@ class AssessmentProgressHub extends Component
         }
 
         return view('livewire.personalised-learning.assessment-progress-hub', compact(
-            'staffView', 'courses', 'plans', 'links', 'reports', 'assignments', 'assessments', 'selectedCourse', 'objectives'
+            'staffView', 'canManageAssessments', 'canManageReports', 'courses', 'plans', 'links', 'reports', 'assignments', 'assessments', 'selectedCourse', 'objectives'
         ))->layout('layouts.dashboard', [
             'description' => 'Connect existing assignments and CBT results to individual objectives and publish privacy-safe progress reports.',
             'icon' => 'fas fa-chart-line', 'title' => 'Personalised Learning Progress',

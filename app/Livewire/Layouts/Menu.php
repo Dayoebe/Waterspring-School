@@ -326,6 +326,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Personalised Progress',
+                'icon' => 'fas fa-chart-line',
+                'route' => 'personalised-learning.progress',
+                'permissions' => ['view personalised learning', 'manage personalised learning courses', 'deliver personalised learning', 'manage personalised learning plans', 'manage assigned learning plans', 'view personalised learning reports'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Assignments',
                 'icon' => 'fas fa-clipboard-list',
                 'route' => 'assignments.index',
