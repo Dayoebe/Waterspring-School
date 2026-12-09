@@ -86,6 +86,20 @@ class ResponseValidator
             'student_recognition_message' => [
                 'message' => 'required|string|min:10|max:500',
             ],
+            'personalised_tutor' => [
+                'answer' => 'required|string|max:30000', 'hints' => 'required|array|max:8', 'hints.*' => 'string|max:3000',
+                'example' => 'nullable|string|max:10000', 'practice_question' => 'nullable|string|max:5000', 'suggested_next_steps' => 'nullable|array|max:8',
+            ],
+            'personalised_teacher_resource' => [
+                'title' => 'required|string|max:200', 'resource_type' => 'required|in:lesson_notes,worksheet,quiz,differentiated_exercises,teaching_activity,examples,progress_report_draft',
+                'summary' => 'required|string|max:10000', 'objectives' => 'required|array|min:1|max:20', 'content' => 'required|array|min:1|max:30',
+                'content.*.heading' => 'required|string|max:500', 'content.*.body' => 'required|string|max:20000',
+                'activities' => 'present|array|max:20', 'questions' => 'present|array|max:30', 'adaptations' => 'present|array|max:20', 'teacher_review_notes' => 'present|array|max:20',
+            ],
+            'personalised_progress_advice' => [
+                'summary' => 'required|string|max:10000', 'patterns' => 'required|array|max:20', 'priority_objectives' => 'required|array|max:20',
+                'recommendations' => 'required|array|min:1|max:20', 'suggested_activities' => 'required|array|max:20', 'cautions' => 'required|array|min:1|max:20',
+            ],
             default => ['answer' => 'required|string|max:30000', 'suggested_next_steps' => 'nullable|array'],
         };
 

@@ -65,6 +65,9 @@ class Manager
             'student_recognition_reason' => '{"reason":"..."}',
             'student_recognition_message' => '{"message":"..."}',
             'tutor' => '{"answer":"...","hints":["..."],"example":"...","suggested_next_steps":["..."]}',
+            'personalised_tutor' => '{"answer":"...","hints":["..."],"example":"...","practice_question":"...","suggested_next_steps":["..."]}',
+            'personalised_teacher_resource' => '{"title":"...","resource_type":"lesson_notes|worksheet|quiz|differentiated_exercises|teaching_activity|examples|progress_report_draft","summary":"...","objectives":["..."],"content":[{"heading":"...","body":"..."}],"activities":["..."],"questions":[{"prompt":"...","answer_or_guide":"..."}],"adaptations":["..."],"teacher_review_notes":["..."]}',
+            'personalised_progress_advice' => '{"summary":"...","patterns":["..."],"priority_objectives":["..."],"recommendations":["..."],"suggested_activities":["..."],"cautions":["..."]}',
             'family' => '{"answer":"...","key_points":["..."],"practical_steps":["..."],"reflection_questions":["..."],"when_to_seek_support":["..."],"suggested_next_steps":["..."]}',
         ];
         $schema = $schemas[$feature] ?? $schemas['tutor'];
@@ -89,6 +92,9 @@ class Manager
                 'club_agenda' => 'Create editable weekly club agenda details for coordinator review. Use the supplied weekly focus, term plan, week, and any explicitly supplied date. Include practical tasks, discussion or practice, and an expected outcome. Do not claim the agenda has happened or invent people, locations, costs, or available resources. Do not include Markdown code fences.',
                 'student_recognition_reason' => 'Create one concise, respectful reason for a teacher to review before recognising the selected student. Base it only on the selected recognition category and supplied nomination facts. Do not invent a specific incident, mark, ranking, award, quotation, or outcome. Use the student name naturally, write 35 to 80 words, and do not include placeholders or Markdown.',
                 'student_recognition_message' => 'Create one warm, age-appropriate congratulatory message for a teacher to review. Use the student name, class, and recognition category supplied. Celebrate and encourage the student without inventing facts, promises, rankings, awards, or quotations. Write 20 to 55 words and do not include Markdown.',
+                'personalised_tutor' => 'Act as an age-appropriate learning coach using only the supplied learning context. Explain and simplify, offer a hint before a full solution, encourage the learner to reason independently, and include one short practice question when useful. Do not reveal hidden answers from formal assessments, invent progress, diagnose the learner, apply labels, or claim to change their plan or grade.',
+                'personalised_teacher_resource' => 'Create an editable formal learning-resource draft for teacher review. Follow the requested resource type and learner objectives. Keep differentiation respectful and based only on the supplied learning context. Do not diagnose, label, claim publication, invent school records, alter a plan, or assign a final grade.',
+                'personalised_progress_advice' => 'Analyse only the supplied objective, assessment and lesson-progress snapshot. Identify cautious patterns and practical next steps. Recommendations are advisory: do not diagnose, assign labels, make consequential decisions, alter the plan, or claim causation from limited evidence. Put data limitations in cautions.',
                 default => '',
             };
 

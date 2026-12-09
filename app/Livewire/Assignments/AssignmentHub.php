@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -36,6 +37,8 @@ class AssignmentHub extends Component
     public bool $showCreate = false;
 
     public bool $showAiGenerator = false;
+
+    public ?int $editingAssignmentId = null;
 
     public string $title = '';
 
@@ -118,6 +121,65 @@ class AssignmentHub extends Component
         $this->dueAt = now()->addDays(7)->format('Y-m-d\TH:i');
     }
 
+    public function toggleAssignmentForm(): void
+    {
+        $showForm = ! $this->showCreate;
+        $this->resetAssignmentForm();
+        $this->showCreate = $showForm;
+    }
+
+    protected function resetAssignmentForm(): void
+    {
+        $this->reset([
+            'editingAssignmentId', 'title', 'instructions', 'classId', 'subjectId',
+            'audienceType', 'audienceName', 'selectedStudentIds', 'studentSearch',
+            'maxScore', 'assignmentFile', 'showCreate', 'showAiGenerator', 'questions',
+            'aiTopic', 'aiNotice', 'editingQuestionIndex',
+        ]);
+        $this->notifyRecipients = true;
+        $this->dueAt = now()->addDays(7)->format('Y-m-d\TH:i');
+        $this->aiQuestionCount = '5';
+        $this->aiDifficulty = 'balanced';
+        $this->aiQuestionFormat = 'mixed';
+        $this->aiQuestionMode = 'append';
+        $this->resetQuestionBuilder();
+        $this->resetValidation();
+    }
+
+    public function editAssignment(int $assignmentId): void
+    {
+        abort_unless(auth()->user()?->can('manage assignment'), 403);
+        $assignment = $this->findVisibleAssignment($assignmentId);
+        abort_unless($this->canManageAssignment($assignment), 403);
+
+        $this->resetAssignmentForm();
+        $this->editingAssignmentId = $assignment->id;
+        $this->selectedAssignmentId = $assignment->id;
+        $this->title = $assignment->title;
+        $this->instructions = $assignment->instructions;
+        $this->classId = (string) $assignment->my_class_id;
+        $this->subjectId = (string) ($assignment->subject_id ?? '');
+        $this->audienceType = $assignment->audience_type;
+        $this->audienceName = (string) ($assignment->audience_name ?? '');
+        $this->selectedStudentIds = $assignment->audience_type === 'class'
+            ? []
+            : $assignment->recipients->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->dueAt = $assignment->due_at->format('Y-m-d\TH:i');
+        $this->maxScore = (string) ($assignment->max_score ?? '');
+        $this->notifyRecipients = $assignment->notifications_enabled;
+        $this->questions = $assignment->questions->map(fn (AssignmentQuestion $question) => [
+            'id' => $question->id,
+            'type' => $question->question_type,
+            'prompt' => $question->prompt,
+            'options' => $question->options,
+            'correct_answers' => $question->correct_answers,
+            'points' => (float) $question->points,
+            'explanation' => $question->explanation,
+            'is_required' => $question->is_required,
+        ])->all();
+        $this->showCreate = true;
+    }
+
     public function updatedClassId(): void
     {
         $this->subjectId = '';
@@ -193,6 +255,7 @@ class AssignmentHub extends Component
     public function addQuestion(): void
     {
         abort_unless(auth()->user()?->can('manage assignment'), 403);
+        $this->resetValidation(['questions']);
         $this->validate([
             'questionType' => ['required', Rule::in(array_keys(AssignmentQuestion::TYPES))],
             'questionPrompt' => ['required', 'string', 'max:10000'],
@@ -243,6 +306,10 @@ class AssignmentHub extends Component
             'is_required' => $this->questionRequired,
         ];
         if ($this->editingQuestionIndex !== null && array_key_exists($this->editingQuestionIndex, $this->questions)) {
+            $questionId = $this->questions[$this->editingQuestionIndex]['id'] ?? null;
+            if ($questionId) {
+                $question['id'] = $questionId;
+            }
             $this->questions[$this->editingQuestionIndex] = $question;
         } else {
             $this->questions[] = $question;
@@ -281,8 +348,15 @@ class AssignmentHub extends Component
     {
         abort_unless(auth()->user()?->can('manage assignment'), 403);
         if (array_key_exists($index, $this->questions)) {
+            $questionId = $this->questions[$index]['id'] ?? null;
+            if ($questionId && AssignmentAnswer::query()->where('assignment_question_id', $questionId)->exists()) {
+                $this->addError('questions', 'A question with recorded answers cannot be removed. You can still edit it.');
+
+                return;
+            }
             unset($this->questions[$index]);
             $this->questions = array_values($this->questions);
+            $this->resetValidation(['questions']);
             $this->resetQuestionBuilder();
         }
     }
@@ -383,6 +457,17 @@ class AssignmentHub extends Component
             ? ' Published school curriculum excerpts were used as reference.'
             : ' No matching published curriculum was found, so the draft uses general educational knowledge.';
         $this->aiNotice = count($generatedQuestions).' AI-generated question'.(count($generatedQuestions) === 1 ? '' : 's').' added as an editable draft. Review every question and answer before publishing.'.$groundingNotice;
+    }
+
+    public function saveAssignment(): void
+    {
+        if ($this->editingAssignmentId) {
+            $this->updateAssignment();
+
+            return;
+        }
+
+        $this->createAssignment();
     }
 
     public function createAssignment(): void
@@ -493,6 +578,150 @@ class AssignmentHub extends Component
             $message .= ' '.$notificationResult['failed'].' email notification'.($notificationResult['failed'] === 1 ? '' : 's').' could not be delivered.';
         }
         session()->flash('success', $message);
+    }
+
+    public function updateAssignment(): void
+    {
+        abort_unless(auth()->user()?->can('manage assignment'), 403);
+        abort_unless($this->editingAssignmentId, 404);
+        $this->resetValidation(['questions']);
+        $assignment = $this->findVisibleAssignment($this->editingAssignmentId);
+        abort_unless($this->canManageAssignment($assignment), 403);
+
+        $validated = $this->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'instructions' => ['required', 'string', 'max:20000'],
+            'dueAt' => ['required', 'date'],
+            'maxScore' => ['nullable', 'numeric', 'min:0.01', 'max:999999.99'],
+            'assignmentFile' => ['nullable', 'file', 'max:10240'],
+            'notifyRecipients' => ['boolean'],
+            'questions' => ['array'],
+            'questions.*.id' => ['nullable', 'integer'],
+            'questions.*.type' => ['required', Rule::in(array_keys(AssignmentQuestion::TYPES))],
+            'questions.*.prompt' => ['required', 'string', 'max:10000'],
+            'questions.*.options' => ['nullable', 'array'],
+            'questions.*.options.*' => ['string', 'max:2000'],
+            'questions.*.correct_answers' => ['nullable', 'array'],
+            'questions.*.correct_answers.*' => ['string', 'max:2000'],
+            'questions.*.points' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
+            'questions.*.explanation' => ['nullable', 'string', 'max:10000'],
+            'questions.*.is_required' => ['boolean'],
+        ]);
+
+        $questions = [];
+        foreach ($validated['questions'] as $index => $question) {
+            $type = $question['type'];
+            $options = in_array($type, ['multiple_choice', 'multiple_select'], true)
+                ? collect($question['options'] ?? [])->map(fn ($option) => trim((string) $option))->filter()->values()->all()
+                : ($type === 'true_false' ? ['True', 'False'] : null);
+            $correctAnswers = collect($question['correct_answers'] ?? [])
+                ->map(fn ($answer) => trim((string) $answer))
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            if (in_array($type, ['multiple_choice', 'multiple_select'], true)) {
+                if (count($options) < 2 || array_diff($correctAnswers, $options) !== []) {
+                    $this->addError('questions', 'Each multiple-answer question needs at least two options, and its correct answers must match those options.');
+
+                    return;
+                }
+                if ($correctAnswers === [] || ($type === 'multiple_choice' && count($correctAnswers) !== 1)) {
+                    $this->addError('questions', $type === 'multiple_choice' ? 'Select exactly one correct answer for each multiple-choice question.' : 'Select at least one correct answer for each multiple-answer question.');
+
+                    return;
+                }
+            } elseif ($type === 'true_false') {
+                if (count(array_intersect($correctAnswers, $options)) !== 1) {
+                    $this->addError('questions', 'Select True or False as the correct answer for each true-or-false question.');
+
+                    return;
+                }
+            } elseif ($type === 'fill_blank' && $correctAnswers === []) {
+                $this->addError('questions', 'Enter at least one accepted answer for each fill-in-the-gap question.');
+
+                return;
+            }
+
+            $questions[] = [
+                'id' => filled($question['id'] ?? null) ? (int) $question['id'] : null,
+                'type' => $type,
+                'prompt' => trim($question['prompt']),
+                'options' => $options,
+                'correct_answers' => $correctAnswers,
+                'points' => (float) $question['points'],
+                'explanation' => trim((string) ($question['explanation'] ?? '')) ?: null,
+                'is_required' => (bool) ($question['is_required'] ?? false),
+            ];
+        }
+
+        $questionIds = collect($questions)->pluck('id')->filter()->values();
+        if ($questionIds->duplicates()->isNotEmpty()) {
+            $this->addError('questions', 'A question cannot appear more than once in an assignment.');
+
+            return;
+        }
+        $existingQuestionIds = $assignment->questions->pluck('id')->map(fn ($id) => (int) $id);
+        abort_unless($questionIds->diff($existingQuestionIds)->isEmpty(), 403);
+        $removedQuestionIds = $existingQuestionIds->diff($questionIds)->values();
+        $previousAttachmentPath = $assignment->attachment_path;
+
+        DB::transaction(function () use ($assignment, $validated, $questions, $questionIds, $removedQuestionIds): void {
+            $lockedAssignment = Assignment::query()->whereKey($assignment->id)->lockForUpdate()->firstOrFail();
+            $currentQuestionIds = $lockedAssignment->questions()->pluck('id')->map(fn ($id) => (int) $id);
+            abort_unless($questionIds->diff($currentQuestionIds)->isEmpty(), 403);
+
+            if ($removedQuestionIds->isNotEmpty() && AssignmentAnswer::query()->whereIn('assignment_question_id', $removedQuestionIds)->exists()) {
+                throw ValidationException::withMessages([
+                    'questions' => 'Questions with recorded answers cannot be removed. You can still edit them.',
+                ]);
+            }
+
+            $path = $this->assignmentFile
+                ? $this->storeAssignmentFile($this->assignmentFile, 'assignments', (int) auth()->user()->school_id)
+                : $lockedAssignment->attachment_path;
+            $name = $this->assignmentFile?->getClientOriginalName() ?? $lockedAssignment->attachment_name;
+            $structuredScore = collect($questions)->sum('points');
+            $lockedAssignment->update([
+                'title' => trim($validated['title']),
+                'instructions' => trim($validated['instructions']),
+                'due_at' => $validated['dueAt'],
+                'max_score' => $questions !== [] ? $structuredScore : (filled($validated['maxScore'] ?? null) ? $validated['maxScore'] : null),
+                'attachment_path' => $path,
+                'attachment_name' => $name,
+                'notifications_enabled' => $validated['notifyRecipients'],
+            ]);
+
+            foreach ($questions as $index => $question) {
+                $attributes = [
+                    'question_type' => $question['type'],
+                    'prompt' => $question['prompt'],
+                    'options' => $question['options'],
+                    'correct_answers' => $question['correct_answers'],
+                    'points' => $question['points'],
+                    'explanation' => $question['explanation'],
+                    'position' => $index + 1,
+                    'is_required' => $question['is_required'],
+                ];
+                if ($question['id']) {
+                    $lockedAssignment->questions()->whereKey($question['id'])->firstOrFail()->update($attributes);
+                } else {
+                    $lockedAssignment->questions()->create($attributes);
+                }
+            }
+
+            if ($removedQuestionIds->isNotEmpty()) {
+                $lockedAssignment->questions()->whereIn('id', $removedQuestionIds)->delete();
+            }
+        });
+
+        if ($this->assignmentFile && $previousAttachmentPath && ! filter_var($previousAttachmentPath, FILTER_VALIDATE_URL)) {
+            Storage::disk('local')->delete($previousAttachmentPath);
+        }
+        $this->resetAssignmentForm();
+        $this->selectedAssignmentId = $assignment->id;
+        session()->flash('success', 'Assignment updated successfully.');
     }
 
     protected function sendAssignmentNotifications(Assignment $assignment): array
