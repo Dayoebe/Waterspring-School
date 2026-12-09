@@ -560,13 +560,16 @@ class AssignmentHub extends Component
         $record = auth()->user()->studentRecord;
         $submission = $record ? $assignment->submissions()->with('answers.question')->where('student_record_id', $record->id)->first() : null;
         $this->submissionText = (string) ($submission?->response_text ?? '');
-        $this->studentAnswers = $submission?->answers->mapWithKeys(function ($answer) {
+        $savedAnswers = $submission?->answers->mapWithKeys(function ($answer) {
             $values = $answer->answer ?? [];
 
             return [$answer->assignment_question_id => $answer->question?->question_type === 'multiple_select'
                 ? $values
                 : ($values[0] ?? '')];
         })->all() ?? [];
+        $this->studentAnswers = $assignment->questions->mapWithKeys(fn ($question) => [
+            $question->id => $savedAnswers[$question->id] ?? ($question->question_type === 'multiple_select' ? [] : ''),
+        ])->all();
         $this->reset(['submissionFile', 'gradingSubmissionId', 'gradeScore', 'gradeFeedback']);
     }
 
