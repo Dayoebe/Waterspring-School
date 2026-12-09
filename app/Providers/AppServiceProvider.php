@@ -3,14 +3,18 @@
 namespace App\Providers;
 
 use App\Models\BirthdaySetting;
+use App\Models\PersonalisedLearning\Course;
 use App\Models\PersonalisedLearning\LearningPlan;
 use App\Models\PersonalisedLearning\LearningRequest;
+use App\Models\PersonalisedLearning\LearningSession;
 use App\Models\PersonalisedLearning\Programme;
 use App\Models\PersonalisedLearning\TutorProfile;
 use App\Models\StudentRecord;
 use App\Models\User;
+use App\Policies\PersonalisedLearning\CoursePolicy;
 use App\Policies\PersonalisedLearning\LearningPlanPolicy;
 use App\Policies\PersonalisedLearning\LearningRequestPolicy;
+use App\Policies\PersonalisedLearning\LearningSessionPolicy;
 use App\Policies\PersonalisedLearning\ProgrammePolicy;
 use App\Policies\PersonalisedLearning\TutorProfilePolicy;
 use App\Services\BirthdayService;
@@ -53,8 +57,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Gate::policy(Programme::class, ProgrammePolicy::class);
+        Gate::policy(Course::class, CoursePolicy::class);
         Gate::policy(LearningRequest::class, LearningRequestPolicy::class);
         Gate::policy(LearningPlan::class, LearningPlanPolicy::class);
+        Gate::policy(LearningSession::class, LearningSessionPolicy::class);
         Gate::policy(TutorProfile::class, TutorProfilePolicy::class);
 
         User::saved(function (User $user): void {

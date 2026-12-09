@@ -84,6 +84,8 @@ use App\Livewire\Parents\ManageParents;
 use App\Livewire\Parents\ManageWeeklyDigest;
 use App\Livewire\Parents\ParentDetail;
 use App\Livewire\Parents\WeeklyDigest;
+use App\Livewire\PersonalisedLearning\CourseStudio as PersonalisedLearningCourses;
+use App\Livewire\PersonalisedLearning\DeliveryHub as PersonalisedLearningDelivery;
 use App\Livewire\PersonalisedLearning\LearningPlans as PersonalisedLearningPlans;
 use App\Livewire\PersonalisedLearning\Requests as PersonalisedLearningRequests;
 use App\Livewire\PersonalisedLearning\TutorDirectory as PersonalisedLearningTutors;
@@ -354,6 +356,14 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/dashboard/personalised-learning/tutors', PersonalisedLearningTutors::class)
         ->middleware('permission:manage personalised learning tutors|manage personalised learning plans')
         ->name('personalised-learning.tutors');
+
+    Route::get('/dashboard/personalised-learning/courses', PersonalisedLearningCourses::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
+        ->name('personalised-learning.courses');
+
+    Route::get('/dashboard/personalised-learning/delivery', PersonalisedLearningDelivery::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
+        ->name('personalised-learning.delivery');
 
     Route::get('/dashboard/assignments', AssignmentHub::class)
         ->middleware([

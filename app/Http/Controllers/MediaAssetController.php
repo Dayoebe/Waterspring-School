@@ -24,6 +24,8 @@ class MediaAssetController extends Controller
         abort_unless($disk->exists($mediaAsset->path), 404);
 
         if ($request->boolean('download')) {
+            abort_unless($access->canDownload($request->user(), $mediaAsset), 404);
+
             return $disk->download($mediaAsset->path, $mediaAsset->original_name ?: basename($mediaAsset->path));
         }
 

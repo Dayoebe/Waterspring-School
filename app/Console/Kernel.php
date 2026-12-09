@@ -29,6 +29,11 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping()
             ->onOneServer();
 
+        $schedule->command('personalised-learning:send-session-reminders --hours=24')
+            ->hourly()
+            ->withoutOverlapping()
+            ->onOneServer();
+
         $schedule->command('results:cleanup')
             ->weeklyOn(0, '3:00')
             ->onOneServer(); // If using multiple servers

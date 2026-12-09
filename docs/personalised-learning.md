@@ -63,12 +63,15 @@ Tagline: **Every learner is different. Every learning journey should be differen
 
 ### Phase 4 — Courses and learning delivery
 
-- [ ] Programme/course/module/lesson/activity hierarchy
-- [ ] Reviewed resources and protected in-site document viewing
-- [ ] Individual and group learning arrangements
-- [ ] Physical, online and self-paced sessions
-- [ ] Scheduling, attendance and lesson progress
-- [ ] Student, parent, teacher and coordinator learning dashboards
+- [x] Programme/course/module/lesson/activity hierarchy
+- [x] Reviewed resources and protected in-site document viewing
+- [x] Individual and group learning arrangements
+- [x] Physical, online and self-paced sessions
+- [x] Conflict-safe scheduling, attendance history and individual lesson progress
+- [x] Deduplicated participant and guardian session reminders
+- [x] Participant-only online meeting links and protected course resources
+- [x] Student, parent, tutor and coordinator learning dashboards
+- [ ] Browser acceptance with representative manager, tutor, parent and student accounts
 
 ### Phase 5 — Assessments and progress
 

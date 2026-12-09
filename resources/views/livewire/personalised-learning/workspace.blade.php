@@ -13,6 +13,8 @@
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('personalised-learning.requests') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-clipboard-check mr-2"></i>Learning requests</a>
                 <a href="{{ route('personalised-learning.plans') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-list-check mr-2"></i>Learning plans</a>
+                <a href="{{ route('personalised-learning.courses') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-layer-group mr-2"></i>Courses</a>
+                <a href="{{ route('personalised-learning.delivery') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-calendar-check mr-2"></i>Delivery</a>
                 @if($canManage)
                     <button type="button" wire:click="openPathwayForm" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-route mr-2"></i>New pathway</button>
                     <button type="button" wire:click="openProgrammeForm" class="rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white hover:bg-violet-500"><i class="fas fa-plus mr-2"></i>New programme</button>

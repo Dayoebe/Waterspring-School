@@ -5,11 +5,30 @@ namespace App\Services;
 use App\Models\MediaAsset;
 use App\Models\MemoryBookEntry;
 use App\Models\ParentRecord;
+use App\Models\PersonalisedLearning\Course;
 use App\Models\User;
+use App\Services\PersonalisedLearning\PersonalisedLearningAccessService;
 use App\Support\ContentVisibility;
 
 class MediaAccessService
 {
+    public function canDownload(?User $viewer, MediaAsset $asset): bool
+    {
+        if (! $this->canView($viewer, $asset)) {
+            return false;
+        }
+        if ($asset->usage_area !== 'personalised_learning' || ! $viewer) {
+            return true;
+        }
+        if ($viewer->id === $asset->uploaded_by || $viewer->canAny(['moderate community content', 'manage personalised learning resources'])) {
+            return true;
+        }
+
+        return Course::query()->withoutGlobalScopes()
+            ->whereHas('modules.lessons.activities', fn ($query) => $query->where('media_asset_id', $asset->id)->where('download_allowed', true))
+            ->get()->contains(fn (Course $course) => app(PersonalisedLearningAccessService::class)->canViewCourse($viewer, $course));
+    }
+
     public function canView(?User $viewer, MediaAsset $asset): bool
     {
         if ($asset->visibility === ContentVisibility::PUBLIC) {
@@ -20,6 +39,14 @@ class MediaAccessService
         }
         if ($viewer->id === $asset->uploaded_by || $viewer->can('moderate community content')) {
             return true;
+        }
+        if ($asset->usage_area === 'personalised_learning') {
+            $courses = Course::query()->withoutGlobalScopes()
+                ->where('cover_media_asset_id', $asset->id)
+                ->orWhereHas('modules.lessons.activities', fn ($query) => $query->where('media_asset_id', $asset->id))
+                ->get();
+
+            return $courses->contains(fn (Course $course) => app(PersonalisedLearningAccessService::class)->canViewCourse($viewer, $course));
         }
         if ($viewer->can('view memory book') && MemoryBookEntry::query()->where('media_asset_id', $asset->id)
             ->where('editorial_status', 'selected')->where('approval_status', 'approved')
