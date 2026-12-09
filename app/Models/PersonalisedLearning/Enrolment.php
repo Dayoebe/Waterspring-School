@@ -6,6 +6,7 @@ use App\Models\StudentRecord;
 use App\Traits\InSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -43,5 +44,20 @@ class Enrolment extends Model
     public function learningPlan(): HasOne
     {
         return $this->hasOne(LearningPlan::class);
+    }
+
+    public function financialCharges(): HasMany
+    {
+        return $this->hasMany(FinancialCharge::class);
+    }
+
+    public function financialSupportAwards(): HasMany
+    {
+        return $this->hasMany(FinancialSupportAward::class);
+    }
+
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
     }
 }

@@ -340,6 +340,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'PL Finance & Outcomes',
+                'icon' => 'fas fa-award',
+                'route' => 'personalised-learning.operations',
+                'permissions' => ['view personalised learning', 'manage personalised learning finance', 'view personalised learning reports'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Assignments',
                 'icon' => 'fas fa-clipboard-list',
                 'route' => 'assignments.index',

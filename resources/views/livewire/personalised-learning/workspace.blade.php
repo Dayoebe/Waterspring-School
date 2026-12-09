@@ -17,6 +17,7 @@
                 <a href="{{ route('personalised-learning.delivery') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-calendar-check mr-2"></i>Delivery</a>
                 <a href="{{ route('personalised-learning.progress') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-chart-line mr-2"></i>Progress</a>
                 <a href="{{ route('personalised-learning.ai') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-wand-magic-sparkles mr-2"></i>Learning AI</a>
+                <a href="{{ route('personalised-learning.operations') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-award mr-2"></i>Finance & outcomes</a>
                 @if($canManage)
                     <button type="button" wire:click="openPathwayForm" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-route mr-2"></i>New pathway</button>
                     <button type="button" wire:click="openProgrammeForm" class="rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white hover:bg-violet-500"><i class="fas fa-plus mr-2"></i>New programme</button>

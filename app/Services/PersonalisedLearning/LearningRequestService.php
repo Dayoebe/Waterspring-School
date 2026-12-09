@@ -288,6 +288,9 @@ class LearningRequestService
             if ($request->status !== 'approved' || ! $request->enrolment) {
                 throw ValidationException::withMessages(['workflow' => 'Only an approved enrolment can be activated.']);
             }
+            if ($request->requires_financial_clearance && ! in_array($request->financial_status, ['cleared', 'waived', 'sponsored'], true)) {
+                throw ValidationException::withMessages(['workflow' => 'Payment or an approved financial-support decision is required before activation.']);
+            }
             $request->enrolment()->update(['status' => 'active', 'activated_at' => now()]);
             $request->update(['activated_at' => now()]);
             $this->transition($request, 'active', $actor, 'Personalised learning enrolment activated.', true);

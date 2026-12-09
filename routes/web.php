@@ -25,6 +25,7 @@ use App\Http\Controllers\OperationalReadinessController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaystackCallbackController;
 use App\Http\Controllers\PaystackPaymentController;
+use App\Http\Controllers\PersonalisedLearningCertificateController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ResultController;
@@ -89,6 +90,7 @@ use App\Livewire\PersonalisedLearning\AssessmentProgressHub as PersonalisedLearn
 use App\Livewire\PersonalisedLearning\CourseStudio as PersonalisedLearningCourses;
 use App\Livewire\PersonalisedLearning\DeliveryHub as PersonalisedLearningDelivery;
 use App\Livewire\PersonalisedLearning\LearningPlans as PersonalisedLearningPlans;
+use App\Livewire\PersonalisedLearning\OperationsHub as PersonalisedLearningOperations;
 use App\Livewire\PersonalisedLearning\Requests as PersonalisedLearningRequests;
 use App\Livewire\PersonalisedLearning\TutorDirectory as PersonalisedLearningTutors;
 use App\Livewire\PersonalisedLearning\Workspace as PersonalisedLearningWorkspace;
@@ -271,6 +273,10 @@ Route::post('logout', [AuthController::class, 'logout'])
     ->middleware([PreventBrowserCaching::class, 'auth'])
     ->name('logout');
 
+Route::get('/personalised-learning/certificates/verify/{verificationId}', [PersonalisedLearningCertificateController::class, 'verify'])
+    ->middleware('throttle:60,1')
+    ->name('personalised-learning.certificates.verify');
+
 Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/birthdays', BirthdayDirectory::class)
         ->middleware('permission:view birthdays')
@@ -374,6 +380,14 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/dashboard/personalised-learning/ai', PersonalisedLearningAi::class)
         ->middleware('permission:use personalised learning ai tutor|manage personalised learning resources|manage personalised learning plans|manage assigned learning plans|deliver personalised learning')
         ->name('personalised-learning.ai');
+
+    Route::get('/dashboard/personalised-learning/operations', PersonalisedLearningOperations::class)
+        ->middleware('permission:view personalised learning|manage personalised learning finance|view personalised learning reports')
+        ->name('personalised-learning.operations');
+
+    Route::get('/dashboard/personalised-learning/certificates/{certificate}/download', [PersonalisedLearningCertificateController::class, 'download'])
+        ->middleware('permission:view personalised learning|manage personalised learning plans|view personalised learning reports')
+        ->name('personalised-learning.certificates.download');
 
     Route::get('/dashboard/assignments', AssignmentHub::class)
         ->middleware([

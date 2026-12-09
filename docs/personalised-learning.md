@@ -91,11 +91,16 @@ Tagline: **Every learner is different. Every learning journey should be differen
 
 ### Phase 7 — Finance and advanced features
 
-- [ ] Extend existing invoice/payment infrastructure for WSPL pricing
-- [ ] Scholarships, sponsorships and fee-waiver history
-- [ ] Portfolio milestones and completion-controlled certificates
-- [ ] Programme reporting, retention controls and final security/performance review
+- [x] Extend existing invoice/payment infrastructure for one-time and installment WSPL pricing
+- [x] Scholarships, sponsored places and fee-waiver approval history
+- [x] Paid-enrolment clearance derived from shared invoice balances
+- [x] Portfolio milestones and completion-controlled certificates
+- [x] Downloadable certificate PDFs with public minimal-data verification identifiers
+- [x] Filtered programme reporting, CSV export and role-aware operational metrics
+- [x] Configurable ClassPilot conversation retention with scheduled pruning
+- [x] School-scoped authorisation, row locks, duplicate prevention and audit coverage
+- [ ] Browser acceptance with representative finance manager, coordinator, parent and student accounts
 
 ## Deployment
 
-Deployment must run the normal incremental migration pipeline and `php artisan permissions:sync-matrix`. Never use `migrate:fresh` or `migrate:refresh`. Production role and browser acceptance should be completed after deployment with representative non-sensitive accounts.
+Deployment must run the normal incremental migration pipeline and `php artisan permissions:sync-matrix`. Never use `migrate:fresh` or `migrate:refresh`. Configure `CLASS_PILOT_RETENTION_DAYS` (default 90, minimum 7) and keep the Laravel scheduler active for daily conversation pruning. Production role and browser acceptance should be completed after deployment with representative non-sensitive accounts.

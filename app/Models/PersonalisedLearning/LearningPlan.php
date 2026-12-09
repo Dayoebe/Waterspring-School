@@ -83,4 +83,14 @@ class LearningPlan extends Model
     {
         return $this->hasMany(ProgressReport::class)->latest('version');
     }
+
+    public function courseEnrolments(): HasMany
+    {
+        return $this->hasMany(CourseEnrolment::class);
+    }
+
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
+    }
 }
