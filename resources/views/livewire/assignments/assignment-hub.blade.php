@@ -256,32 +256,120 @@
                         <textarea rows="4" wire:model="submissionText" class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3 text-sm" placeholder="{{ $selectedAssignment->questions->isNotEmpty() ? 'Optional note for your teacher' : 'Write your answer or a note about the attached work.' }}"></textarea>@error('submissionText')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror<input type="file" wire:model="submissionFile" class="mt-3 block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">@error('submissionFile')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror @if($submission?->attachment_path)<button type="button" wire:click="downloadSubmission({{ $submission->id }})" class="mt-2 text-xs font-semibold text-blue-700"><i class="fas fa-paperclip mr-1"></i>{{ $submission->attachment_name }}</button>@endif<button class="mt-4 w-full rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white hover:bg-red-700">{{ $submission ? 'Resubmit work' : 'Submit assignment' }}</button>@if($submission?->graded_at)<div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p class="font-bold text-emerald-800">Score: {{ $submission->score + 0 }}{{ $selectedAssignment->max_score ? '/'.($selectedAssignment->max_score + 0) : '' }}</p>@if($submission->feedback)<p class="mt-2 text-sm text-emerald-800">{{ $submission->feedback }}</p>@endif</div>@endif</form>
                     @endif
                 @elseif($canManage)
+                    @php
+                        $recipientCount = $selectedAssignment->recipients->count();
+                        $submittedCount = $selectedAssignment->submissions->count();
+                        $gradedCount = $selectedAssignment->submissions->filter(fn ($submission) => $submission->graded_at)->count();
+                        $reviewCount = $submittedCount - $gradedCount;
+                        $notSubmittedCount = max(0, $recipientCount - $submittedCount);
+                        $completionPercent = $recipientCount > 0 ? min(100, (int) round($submittedCount / $recipientCount * 100)) : 0;
+                    @endphp
+
                     @if($gradingSubmissionId)
                         @php $gradingSubmission = $selectedAssignment->submissions->firstWhere('id', $gradingSubmissionId); @endphp
-                        @if($gradingSubmission && $gradingSubmission->answers->isNotEmpty())
-                            <div class="mt-6 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-                                <h3 class="font-bold text-blue-950">Mark {{ $gradingSubmission->studentRecord?->user?->name }}'s responses</h3>
-                                <p class="mt-1 text-xs text-blue-700">Objective marks are already calculated. Enter marks for teacher-reviewed questions.</p>
-                                <div class="mt-4 space-y-3">
-                                    @foreach($gradingSubmission->answers->filter(fn($answer) => !$answer->question?->isAutomaticallyMarked()) as $answer)
-                                        <div class="rounded-xl bg-white p-3">
-                                            <p class="text-xs font-bold text-slate-500">Q{{ $answer->question?->position }} · {{ $answer->question?->points + 0 }} marks</p>
-                                            <p class="mt-1 text-sm font-semibold text-slate-800">{{ $answer->question?->prompt }}</p>
-                                            <p class="mt-2 whitespace-pre-line text-sm text-slate-600">{{ implode(', ', $answer->answer ?? []) ?: 'No answer' }}</p>
-                                            <div class="mt-3 grid gap-2 sm:grid-cols-[120px_1fr]">
-                                                <input type="number" min="0" max="{{ $answer->question?->points }}" step="0.01" wire:model="manualAnswerScores.{{ $answer->id }}" class="rounded-lg border-slate-300 text-sm" placeholder="Score">
-                                                <input wire:model="manualAnswerFeedback.{{ $answer->id }}" class="rounded-lg border-slate-300 text-sm" placeholder="Question feedback (optional)">
-                                            </div>
-                                            @error('manualAnswerScores.'.$answer->id)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                                        </div>
-                                    @endforeach
-                                    <textarea rows="3" wire:model="gradeFeedback" class="w-full rounded-xl border-blue-200 text-sm" placeholder="Overall feedback for the student"></textarea>
-                                    <button type="button" wire:click="saveGrade" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white">Calculate total and save grade</button>
+                        @if($gradingSubmission)
+                            @php $hasManualAnswers = $gradingSubmission->answers->contains(fn ($answer) => ! $answer->question?->isAutomaticallyMarked()); @endphp
+                            <section class="mt-6 rounded-2xl border border-blue-200 bg-blue-50 p-4">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p class="text-xs font-bold uppercase tracking-wide text-blue-700">Submission review</p>
+                                        <h3 class="mt-1 font-black text-blue-950">{{ $gradingSubmission->studentRecord?->user?->name }}</h3>
+                                        <p class="mt-1 text-xs text-blue-700">Submitted {{ $gradingSubmission->submitted_at?->format('d M Y · g:i A') }}</p>
+                                    </div>
+                                    <button type="button" wire:click="$set('gradingSubmissionId', null)" aria-label="Close submission review" class="rounded-lg p-1 text-blue-600 hover:bg-blue-100"><i class="fas fa-times"></i></button>
                                 </div>
-                            </div>
+
+                                @if($gradingSubmission->answers->isNotEmpty())
+                                    <div class="mt-4 space-y-3">
+                                        @foreach($gradingSubmission->answers as $answer)
+                                            <article class="rounded-xl border border-blue-100 bg-white p-3">
+                                                <p class="text-xs font-bold text-slate-500">Question {{ $answer->question?->position }} · {{ $answer->question?->points + 0 }} marks</p>
+                                                <p class="mt-1 text-sm font-semibold text-slate-800">{{ $answer->question?->prompt }}</p>
+                                                <p class="mt-2 whitespace-pre-line text-sm text-slate-700"><span class="font-semibold">Answer:</span> {{ implode(', ', $answer->answer ?? []) ?: 'No answer' }}</p>
+                                                @if($answer->question?->isAutomaticallyMarked())
+                                                    <p class="mt-2 text-xs font-bold {{ $answer->is_correct ? 'text-emerald-700' : 'text-amber-700' }}">{{ $answer->is_correct ? 'Correct' : 'Incorrect' }} · {{ $answer->score + 0 }}/{{ $answer->question->points + 0 }}</p>
+                                                    <p class="mt-1 text-xs text-slate-600"><span class="font-semibold">Correct answer:</span> {{ implode(', ', $answer->question->correct_answers ?? []) ?: 'No model answer' }}</p>
+                                                @else
+                                                    <div class="mt-3 grid gap-2 sm:grid-cols-[100px_1fr]">
+                                                        <input type="number" min="0" max="{{ $answer->question?->points }}" step="0.01" wire:model="manualAnswerScores.{{ $answer->id }}" class="rounded-lg border-slate-300 text-sm" placeholder="Score">
+                                                        <input wire:model="manualAnswerFeedback.{{ $answer->id }}" class="rounded-lg border-slate-300 text-sm" placeholder="Question feedback (optional)">
+                                                    </div>
+                                                    @error('manualAnswerScores.'.$answer->id)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                                                @endif
+                                            </article>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    @if($gradingSubmission->response_text)<p class="mt-4 whitespace-pre-line rounded-xl bg-white p-3 text-sm text-slate-700">{{ $gradingSubmission->response_text }}</p>@endif
+                                    @if($gradingSubmission->attachment_path)<button type="button" wire:click="downloadSubmission({{ $gradingSubmission->id }})" class="mt-3 text-sm font-bold text-blue-700"><i class="fas fa-download mr-1"></i>{{ $gradingSubmission->attachment_name }}</button>@endif
+                                    <label class="mt-4 block text-xs font-bold text-slate-700">Score</label>
+                                    <input type="number" min="0" step="0.01" max="{{ $selectedAssignment->max_score }}" wire:model="gradeScore" class="mt-1 w-full rounded-lg border-slate-300 text-sm" placeholder="{{ $selectedAssignment->max_score ? 'Out of '.$selectedAssignment->max_score : 'Enter score' }}">
+                                    @error('gradeScore')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                                @endif
+
+                                @if($gradingSubmission->answers->isEmpty() || $hasManualAnswers)
+                                    <label class="mt-4 block text-xs font-bold text-slate-700">Overall feedback</label>
+                                    <textarea rows="3" wire:model="gradeFeedback" class="mt-1 w-full rounded-xl border-slate-300 text-sm" placeholder="Feedback for the student"></textarea>
+                                    <button type="button" wire:click="saveGrade" class="mt-3 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white">Save grade</button>
+                                @endif
+                            </section>
                         @endif
                     @endif
-                    <div class="mt-6 border-t border-slate-200 pt-5"><h3 class="font-bold text-slate-900">Student submissions</h3><div class="mt-3 space-y-3">@forelse($selectedAssignment->submissions as $submission)<div class="rounded-xl border border-slate-200 p-3"><div class="flex items-center justify-between gap-2"><div><p class="text-sm font-bold text-slate-800">{{ $submission->studentRecord?->user?->name }}</p><p class="text-xs text-slate-500">{{ $submission->submitted_at->format('d M Y · g:i A') }} · {{ str($submission->status)->replace('_', ' ')->title() }}</p></div><button wire:click="beginGrading({{ $submission->id }})" class="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">Grade</button></div>@if($submission->answers->isNotEmpty())<div class="mt-3 space-y-2">@foreach($submission->answers as $answer)<div class="rounded-lg bg-slate-50 p-3"><p class="text-xs font-semibold text-slate-500">Q{{ $answer->question?->position }}. {{ $answer->question?->prompt }}</p><p class="mt-1 text-sm text-slate-800">{{ implode(', ', $answer->answer ?? []) ?: 'No answer' }}</p>@if($answer->score !== null)<p class="mt-1 text-xs font-bold {{ $answer->is_correct ? 'text-emerald-700' : 'text-amber-700' }}">{{ $answer->score + 0 }}/{{ $answer->question?->points + 0 }} marks</p>@else<p class="mt-1 text-xs font-bold text-blue-700">Manual review required</p>@endif</div>@endforeach</div>@endif @if($submission->response_text)<p class="mt-3 whitespace-pre-line text-sm text-slate-600">{{ $submission->response_text }}</p>@endif @if($submission->attachment_path)<button wire:click="downloadSubmission({{ $submission->id }})" class="mt-2 text-xs font-semibold text-blue-700"><i class="fas fa-download mr-1"></i>{{ $submission->attachment_name }}</button>@endif @if($gradingSubmissionId === $submission->id)<div class="mt-4 grid gap-3 border-t border-slate-100 pt-4"><input type="number" min="0" step="0.01" wire:model="gradeScore" class="rounded-xl border-slate-300 text-sm" placeholder="Total score"><textarea rows="3" wire:model="gradeFeedback" class="rounded-xl border-slate-300 text-sm" placeholder="Feedback for the student"></textarea>@error('gradeScore')<p class="text-xs text-red-600">{{ $message }}</p>@enderror<button wire:click="saveGrade" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white">Save grade</button></div>@elseif($submission->graded_at)<p class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Score: {{ $submission->score + 0 }}{{ $selectedAssignment->max_score ? '/'.($selectedAssignment->max_score + 0) : '' }}{{ $submission->feedback ? ' · '.$submission->feedback : '' }}</p>@endif</div>@empty<p class="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">No submissions yet.</p>@endforelse</div></div>
+
+                    <section class="mt-6 border-t border-slate-200 pt-5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wide text-red-600">Class progress</p>
+                                <h3 class="mt-1 text-lg font-black text-slate-900">Submission overview</h3>
+                            </div>
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">{{ $submittedCount }}/{{ $recipientCount }}</span>
+                        </div>
+                        <div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Assignment completion" aria-valuenow="{{ $completionPercent }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="h-full rounded-full bg-red-600 transition-all" style="width: {{ $completionPercent }}%"></div>
+                        </div>
+                        <p class="mt-2 text-xs text-slate-500">{{ $completionPercent }}% completed</p>
+
+                        <div class="mt-4 grid grid-cols-2 gap-2">
+                            <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-xs font-semibold text-slate-500">Submitted</p><p class="mt-1 text-xl font-black text-slate-900">{{ $submittedCount }}</p></div>
+                            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p class="text-xs font-semibold text-emerald-700">Graded</p><p class="mt-1 text-xl font-black text-emerald-900">{{ $gradedCount }}</p></div>
+                            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><p class="text-xs font-semibold text-amber-700">Needs review</p><p class="mt-1 text-xl font-black text-amber-900">{{ $reviewCount }}</p></div>
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><p class="text-xs font-semibold text-slate-500">Not submitted</p><p class="mt-1 text-xl font-black text-slate-700">{{ $notSubmittedCount }}</p></div>
+                        </div>
+
+                        <div class="mt-6 flex items-center justify-between gap-3">
+                            <h4 class="font-bold text-slate-900">Completed work</h4>
+                            <span class="text-xs font-semibold text-slate-500">{{ $submittedCount }} {{ str('submission')->plural($submittedCount) }}</span>
+                        </div>
+                        <div class="mt-3 space-y-2">
+                            @forelse($selectedAssignment->submissions->sortByDesc('submitted_at') as $submission)
+                                @php $isReviewing = $gradingSubmissionId === $submission->id; @endphp
+                                <article wire:key="submission-{{ $submission->id }}" class="rounded-xl border {{ $isReviewing ? 'border-blue-300 bg-blue-50/50 ring-1 ring-blue-100' : 'border-slate-200 bg-white' }} p-3">
+                                    <div class="flex items-center gap-3">
+                                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-black text-slate-600">{{ str($submission->studentRecord?->user?->name ?? '?')->substr(0, 1)->upper() }}</span>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm font-bold text-slate-900">{{ $submission->studentRecord?->user?->name ?? 'Unknown student' }}</p>
+                                            <p class="mt-0.5 text-xs text-slate-500">{{ $submission->submitted_at?->format('d M Y · g:i A') }}</p>
+                                        </div>
+                                        @if($submission->graded_at)
+                                            <span class="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-black text-emerald-800">{{ $submission->score !== null ? $submission->score + 0 : '—' }}{{ $selectedAssignment->max_score ? '/'.($selectedAssignment->max_score + 0) : '' }}</span>
+                                        @else
+                                            <span class="shrink-0 rounded-lg bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">Needs review</span>
+                                        @endif
+                                    </div>
+                                    <button type="button" wire:click="beginGrading({{ $submission->id }})" class="mt-3 w-full rounded-lg {{ $isReviewing ? 'bg-blue-700' : 'bg-slate-900' }} px-3 py-2 text-xs font-bold text-white hover:opacity-90">
+                                        {{ $isReviewing ? 'Reviewing submission' : ($submission->graded_at ? 'View submission' : 'Review and grade') }}
+                                    </button>
+                                </article>
+                            @empty
+                                <div class="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center">
+                                    <i class="fas fa-inbox text-2xl text-slate-300"></i>
+                                    <p class="mt-2 text-sm font-semibold text-slate-700">No submissions yet</p>
+                                    <p class="mt-1 text-xs text-slate-500">Submitted work and scores will appear here.</p>
+                                </div>
+                            @endforelse
+                        </div>
+                        @if($notSubmittedCount > 0)<p class="mt-3 text-xs text-slate-500">{{ $notSubmittedCount }} assigned {{ str('student')->plural($notSubmittedCount) }} {{ $notSubmittedCount === 1 ? 'has' : 'have' }} not submitted yet.</p>@endif
+                    </section>
                 @elseif($isParent)
                     <div class="mt-6 border-t border-slate-200 pt-5"><h3 class="font-bold text-slate-900">Children's progress</h3><div class="mt-3 space-y-2">@foreach($selectedAssignment->recipients->whereIn('id', $childRecords->keys()) as $child)<div class="rounded-xl bg-slate-50 p-3"><p class="text-sm font-bold text-slate-800">{{ $child->user?->name }}</p>@php $childSubmission = $selectedAssignment->submissions->firstWhere('student_record_id', $child->id); @endphp @if($childSubmission)<p class="mt-1 text-xs font-semibold text-emerald-700">{{ ucfirst($childSubmission->status) }} {{ $childSubmission->submitted_at?->format('d M Y') }}</p>@if($childSubmission->graded_at)<p class="mt-1 text-xs text-slate-600">Score: {{ $childSubmission->score + 0 }}{{ $selectedAssignment->max_score ? '/'.($selectedAssignment->max_score + 0) : '' }}</p>@endif @else<p class="mt-1 text-xs font-semibold text-amber-700">Not submitted</p>@endif</div>@endforeach</div></div>
                 @endif
