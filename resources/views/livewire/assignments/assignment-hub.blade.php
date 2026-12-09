@@ -341,7 +341,10 @@
                         </div>
 
                         <div class="mt-6 flex items-center justify-between gap-3">
-                            <h4 class="font-bold text-slate-900">Completed work</h4>
+                            <div>
+                                <h4 class="font-bold text-slate-900">Completed work</h4>
+                                <p class="mt-1 text-xs text-slate-500">Scores are summarized below. Open a learner to review their answers.</p>
+                            </div>
                             <span class="text-xs font-semibold text-slate-500">{{ $submittedCount }} {{ str('submission')->plural($submittedCount) }}</span>
                         </div>
                         <div class="mt-3 space-y-2">
@@ -361,7 +364,7 @@
                                         @endif
                                     </div>
                                     <button type="button" wire:click="beginGrading({{ $submission->id }})" class="mt-3 w-full rounded-lg {{ $isReviewing ? 'bg-blue-700' : 'bg-slate-900' }} px-3 py-2 text-xs font-bold text-white hover:opacity-90">
-                                        {{ $isReviewing ? 'Reviewing submission' : ($submission->graded_at ? 'View submission' : 'Review and grade') }}
+                                        {{ $isReviewing ? 'Viewing answers' : ($submission->graded_at ? 'View answers' : 'Review answers and grade') }}
                                     </button>
                                 </article>
                             @empty
