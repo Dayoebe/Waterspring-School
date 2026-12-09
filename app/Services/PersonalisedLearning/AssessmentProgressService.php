@@ -44,9 +44,10 @@ class AssessmentProgressService
             if ($objectives->count() !== $objectiveIds->count() || $objectives->contains(fn (LearningObjective $objective) => (int) $objective->learningPlan->school_id !== (int) $course->school_id || ! app(PersonalisedLearningAccessService::class)->studentHasCourse($course->id, $objective->learningPlan->student_record_id))) {
                 throw ValidationException::withMessages(['objectiveIds' => 'Every objective must belong to a learner assigned to this course.']);
             }
+            $sourceColumn = $sourceType === 'assignment' ? 'assignment_id' : 'assessment_id';
             $link = AssessmentLink::query()->withoutGlobalScopes()->firstOrCreate([
                 'course_id' => $course->id,
-                $sourceType === 'assignment' ? 'assignment_id' : 'assessment_id' => $data['source_id'],
+                $sourceColumn => $data['source_id'],
             ], [
                 'school_id' => $course->school_id, 'course_module_id' => $data['course_module_id'] ?? null,
                 'lesson_id' => $data['lesson_id'] ?? null, 'source_type' => $sourceType,
@@ -116,6 +117,7 @@ class AssessmentProgressService
                 throw ValidationException::withMessages(['report' => 'Only a draft report can be published.']);
             }
             $report->update(['status' => 'published', 'published_by' => $actor->id, 'published_at' => now()]);
+            $this->audit($actor, $report->learningPlan, 'pl.progress_report_published', 'Published a personalised progress report for family visibility.', ['report_id' => $report->id, 'version' => $report->version]);
 
             return $report->fresh('objectives');
         });
@@ -180,7 +182,9 @@ class AssessmentProgressService
 
     private function authorizeCourseManager(User $actor, Course $course): void
     {
-        if ((int) $actor->school_id !== (int) $course->school_id || (! $actor->can('manage personalised learning courses') && $course->instructor?->user_id !== $actor->id)) {
+        $canDeliver = $actor->can('deliver personalised learning')
+            && app(PersonalisedLearningAccessService::class)->canViewCourse($actor, $course);
+        if ((int) $actor->school_id !== (int) $course->school_id || (! $actor->can('manage personalised learning courses') && ! $canDeliver)) {
             abort(403);
         }
     }

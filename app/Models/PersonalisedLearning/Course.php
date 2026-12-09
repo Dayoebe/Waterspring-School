@@ -84,4 +84,9 @@ class Course extends Model
     {
         return $this->hasMany(LearningSession::class);
     }
+
+    public function assessmentLinks(): HasMany
+    {
+        return $this->hasMany(AssessmentLink::class);
+    }
 }

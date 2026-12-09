@@ -5,6 +5,7 @@ namespace App\Models\PersonalisedLearning;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -35,6 +36,11 @@ class LearningObjective extends Model
     public function assessmentEvidence(): HasMany
     {
         return $this->hasMany(AssessmentEvidence::class);
+    }
+
+    public function assessmentLinks(): BelongsToMany
+    {
+        return $this->belongsToMany(AssessmentLink::class, 'pl_assessment_link_objective')->withPivot('weight')->withTimestamps();
     }
 
     public function creator(): BelongsTo
