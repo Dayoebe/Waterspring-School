@@ -31,7 +31,7 @@ class PersonalisedAiContextService
         $assigned = $plan->tutorAssignments()->where('status', 'active')
             ->whereHas('tutorProfile', fn ($query) => $query->where('user_id', $actor->id))->exists();
         abort_unless((int) $actor->school_id === (int) $plan->school_id
-            && ($actor->can('manage personalised learning plans') || $actor->can('manage personalised learning resources') && $assigned), 403);
+            && ($actor->can('manage personalised learning plans') || $assigned && $actor->canAny(['manage assigned learning plans', 'manage personalised learning resources', 'deliver personalised learning'])), 403);
     }
 
     private function build(User $actor, LearningPlan $plan, ?Course $course, ?Lesson $lesson): array

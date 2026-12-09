@@ -3,12 +3,12 @@
 namespace App\Models\ClassPilot;
 
 use App\Models\MyClass;
-use App\Models\StudentRecord;
-use App\Models\Subject;
-use App\Models\User;
 use App\Models\PersonalisedLearning\Course;
 use App\Models\PersonalisedLearning\LearningPlan;
 use App\Models\PersonalisedLearning\Lesson;
+use App\Models\StudentRecord;
+use App\Models\Subject;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 class LearningSession extends Model
@@ -44,7 +44,18 @@ class LearningSession extends Model
         return $this->belongsTo(MyClass::class, 'my_class_id');
     }
 
-    public function learningPlan() { return $this->belongsTo(LearningPlan::class); }
-    public function personalisedCourse() { return $this->belongsTo(Course::class, 'personalised_course_id'); }
-    public function personalisedLesson() { return $this->belongsTo(Lesson::class, 'personalised_lesson_id'); }
+    public function learningPlan()
+    {
+        return $this->belongsTo(LearningPlan::class);
+    }
+
+    public function personalisedCourse()
+    {
+        return $this->belongsTo(Course::class, 'personalised_course_id');
+    }
+
+    public function personalisedLesson()
+    {
+        return $this->belongsTo(Lesson::class, 'personalised_lesson_id');
+    }
 }

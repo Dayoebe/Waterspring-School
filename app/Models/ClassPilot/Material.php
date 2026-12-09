@@ -4,15 +4,15 @@ namespace App\Models\ClassPilot;
 
 use App\Models\AcademicYear;
 use App\Models\MyClass;
-use App\Models\School;
-use App\Models\Semester;
-use App\Models\Subject;
-use App\Models\User;
 use App\Models\PersonalisedLearning\Course;
 use App\Models\PersonalisedLearning\CourseModule;
 use App\Models\PersonalisedLearning\LearningObjective;
 use App\Models\PersonalisedLearning\LearningPlan;
 use App\Models\PersonalisedLearning\Lesson;
+use App\Models\School;
+use App\Models\Semester;
+use App\Models\Subject;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 class Material extends Model
@@ -68,9 +68,28 @@ class Material extends Model
         return $this->hasMany(self::class, 'source_material_id');
     }
 
-    public function learningPlan() { return $this->belongsTo(LearningPlan::class); }
-    public function personalisedCourse() { return $this->belongsTo(Course::class, 'personalised_course_id'); }
-    public function courseModule() { return $this->belongsTo(CourseModule::class); }
-    public function personalisedLesson() { return $this->belongsTo(Lesson::class, 'personalised_lesson_id'); }
-    public function learningObjective() { return $this->belongsTo(LearningObjective::class); }
+    public function learningPlan()
+    {
+        return $this->belongsTo(LearningPlan::class);
+    }
+
+    public function personalisedCourse()
+    {
+        return $this->belongsTo(Course::class, 'personalised_course_id');
+    }
+
+    public function courseModule()
+    {
+        return $this->belongsTo(CourseModule::class);
+    }
+
+    public function personalisedLesson()
+    {
+        return $this->belongsTo(Lesson::class, 'personalised_lesson_id');
+    }
+
+    public function learningObjective()
+    {
+        return $this->belongsTo(LearningObjective::class);
+    }
 }

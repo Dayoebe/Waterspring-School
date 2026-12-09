@@ -14,7 +14,6 @@ use App\Models\PersonalisedLearning\Lesson;
 use App\Models\User;
 use App\Services\AuditTrail;
 use App\Services\ClassPilot\Manager;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PersonalisedAiService
@@ -76,7 +75,7 @@ class PersonalisedAiService
 
     public function generateProgressAdvice(User $actor, LearningPlan $plan, ?LearningObjective $objective = null): AiProgressSuggestion
     {
-        abort_unless($actor->canAny(['manage personalised learning plans', 'manage assigned learning plans', 'view personalised learning reports']), 403);
+        abort_unless($actor->canAny(['manage personalised learning plans', 'manage assigned learning plans', 'deliver personalised learning']), 403);
         $context = $this->context->forStaff($actor, $plan);
         if ($objective && (int) $objective->learning_plan_id !== (int) $plan->id) {
             throw ValidationException::withMessages(['objectiveId' => 'Select an objective from this learning plan.']);
@@ -96,6 +95,7 @@ class PersonalisedAiService
     {
         abort_unless($actor->can('manage personalised learning resources') && (int) $actor->school_id === (int) $material->school_id, 403);
         abort_unless(str_starts_with($material->type, 'personalised_') && in_array($decision, ['approved', 'rejected'], true), 422);
+        $this->context->authorizeStaff($actor, $material->learningPlan()->firstOrFail());
         abort_unless($material->status === 'draft', 422, 'Only a draft resource can be reviewed.');
         $material->update(['status' => $decision, 'approved_by' => $actor->id, 'approved_at' => now(), 'review_notes' => $notes]);
         app(AuditTrail::class)->record((int) $actor->school_id, 'personalised_learning', 'pl.ai_resource_reviewed', 'A human reviewed an AI-generated personalised learning resource.', $material, metadata: ['decision' => $decision], actor: $actor);

@@ -333,6 +333,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Personalised Learning AI',
+                'icon' => 'fas fa-wand-magic-sparkles',
+                'route' => 'personalised-learning.ai',
+                'permissions' => ['use personalised learning ai tutor', 'manage personalised learning resources', 'manage personalised learning plans', 'manage assigned learning plans', 'deliver personalised learning'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Assignments',
                 'icon' => 'fas fa-clipboard-list',
                 'route' => 'assignments.index',

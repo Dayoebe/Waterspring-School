@@ -83,10 +83,11 @@ Tagline: **Every learner is different. Every learning journey should be differen
 
 ### Phase 6 — AI learning engine
 
-- [ ] Context-limited student tutor with rate limits and conversation ownership
-- [ ] Teacher resource assistant with mandatory review
-- [ ] Advisory progress suggestions with human approval
-- [ ] Usage tracking, feedback and provider-failure handling
+- [x] Context-limited student tutor with rate limits and conversation ownership
+- [x] Teacher resource assistant with mandatory human review
+- [x] Advisory progress suggestions that never alter plans automatically
+- [x] Usage monitoring, learner feedback and provider-failure handling
+- [ ] Live-provider and browser acceptance with representative learner and teacher accounts
 
 ### Phase 7 — Finance and advanced features
 
