@@ -287,7 +287,11 @@
                                                 <p class="mt-1 text-sm font-semibold text-slate-800">{{ $answer->question?->prompt }}</p>
                                                 <p class="mt-2 whitespace-pre-line text-sm text-slate-700"><span class="font-semibold">Answer:</span> {{ implode(', ', $answer->answer ?? []) ?: 'No answer' }}</p>
                                                 @if($answer->question?->isAutomaticallyMarked())
-                                                    <p class="mt-2 text-xs font-bold {{ $answer->is_correct ? 'text-emerald-700' : 'text-amber-700' }}">{{ $answer->is_correct ? 'Correct' : 'Incorrect' }} · {{ $answer->score + 0 }}/{{ $answer->question->points + 0 }}</p>
+                                                    @if($answer->score !== null)
+                                                        <p class="mt-2 text-xs font-bold {{ $answer->is_correct ? 'text-emerald-700' : 'text-amber-700' }}">{{ $answer->is_correct ? 'Correct' : 'Incorrect' }} · {{ $answer->score + 0 }}/{{ $answer->question->points + 0 }}</p>
+                                                    @else
+                                                        <p class="mt-2 text-xs font-bold text-amber-700">No automatic score was recorded for this answer.</p>
+                                                    @endif
                                                     <p class="mt-1 text-xs text-slate-600"><span class="font-semibold">Correct answer:</span> {{ implode(', ', $answer->question->correct_answers ?? []) ?: 'No model answer' }}</p>
                                                 @else
                                                     <div class="mt-3 grid gap-2 sm:grid-cols-[100px_1fr]">
