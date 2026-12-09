@@ -579,13 +579,15 @@ class AssignmentHub extends Component
         $assignment = $this->findVisibleAssignment((int) $this->selectedAssignmentId);
         $studentRecord = auth()->user()->studentRecord;
         abort_unless($studentRecord && $assignment->recipients()->whereKey($studentRecord->id)->exists(), 403);
+        $existing = $assignment->submissions()->where('student_record_id', $studentRecord->id)->first();
+        abort_if($existing, 409, 'This assignment has already been submitted.');
+
         $this->validate([
             'submissionText' => ['nullable', 'string', 'max:30000'],
             'submissionFile' => ['nullable', 'file', 'max:15360'],
         ]);
-        $existing = $assignment->submissions()->where('student_record_id', $studentRecord->id)->first();
         $hasStructuredAnswers = collect($this->studentAnswers)->contains(fn ($answer) => is_array($answer) ? $answer !== [] : filled($answer));
-        if ($assignment->questions->isEmpty() && blank($this->submissionText) && ! $this->submissionFile && ! $existing?->attachment_path) {
+        if ($assignment->questions->isEmpty() && blank($this->submissionText) && ! $this->submissionFile) {
             $this->addError('submissionText', 'Write an answer or attach a file before submitting.');
 
             return;
@@ -601,34 +603,51 @@ class AssignmentHub extends Component
                 return;
             }
         }
-        $path = $existing?->attachment_path;
-        $name = $existing?->attachment_name;
-        if ($this->submissionFile) {
+        $submission = DB::transaction(function () use ($assignment, $studentRecord): AssignmentSubmission {
+            Assignment::query()->whereKey($assignment->id)->lockForUpdate()->firstOrFail();
+            abort_if(
+                AssignmentSubmission::query()
+                    ->where('assignment_id', $assignment->id)
+                    ->where('student_record_id', $studentRecord->id)
+                    ->exists(),
+                409,
+                'This assignment has already been submitted.'
+            );
+
             $path = $this->storeAssignmentFile(
                 $this->submissionFile,
                 'assignment-submissions',
                 (int) auth()->user()->school_id
             );
-            $name = $this->submissionFile->getClientOriginalName();
-        }
-        $submission = DB::transaction(function () use ($assignment, $studentRecord, $path, $name): AssignmentSubmission {
+            $name = $this->submissionFile?->getClientOriginalName();
             $requiresReview = $assignment->questions->isEmpty()
                 || $assignment->questions->contains(fn ($question) => ! $question->isAutomaticallyMarked());
-            $submission = AssignmentSubmission::query()->updateOrCreate(
-                ['assignment_id' => $assignment->id, 'student_record_id' => $studentRecord->id],
-                ['response_text' => trim($this->submissionText) ?: null, 'attachment_path' => $path, 'attachment_name' => $name,
-                    'status' => $requiresReview ? 'needs_review' : 'graded', 'submitted_at' => now(),
-                    'score' => null, 'feedback' => null, 'graded_by' => null, 'graded_at' => $requiresReview ? null : now()]
-            );
+            $submission = AssignmentSubmission::query()->create([
+                'assignment_id' => $assignment->id,
+                'student_record_id' => $studentRecord->id,
+                'response_text' => trim($this->submissionText) ?: null,
+                'attachment_path' => $path,
+                'attachment_name' => $name,
+                'status' => $requiresReview ? 'needs_review' : 'graded',
+                'submitted_at' => now(),
+                'score' => null,
+                'feedback' => null,
+                'graded_by' => null,
+                'graded_at' => $requiresReview ? null : now(),
+            ]);
             $automaticScore = 0.0;
             foreach ($assignment->questions as $question) {
                 $rawAnswer = $this->studentAnswers[$question->id] ?? null;
                 $answer = is_array($rawAnswer) ? array_values($rawAnswer) : (filled($rawAnswer) ? [(string) $rawAnswer] : []);
                 $mark = $question->mark($answer);
-                AssignmentAnswer::query()->updateOrCreate(
-                    ['assignment_submission_id' => $submission->id, 'assignment_question_id' => $question->id],
-                    ['answer' => $answer, 'score' => $mark['score'] ?? null, 'is_correct' => $mark['is_correct'] ?? null, 'feedback' => null]
-                );
+                AssignmentAnswer::query()->create([
+                    'assignment_submission_id' => $submission->id,
+                    'assignment_question_id' => $question->id,
+                    'answer' => $answer,
+                    'score' => $mark['score'] ?? null,
+                    'is_correct' => $mark['is_correct'] ?? null,
+                    'feedback' => null,
+                ]);
                 $automaticScore += (float) ($mark['score'] ?? 0);
             }
             if ($assignment->questions->isNotEmpty()) {
@@ -637,9 +656,6 @@ class AssignmentHub extends Component
 
             return $submission;
         });
-        if ($this->submissionFile && $existing?->attachment_path && ! filter_var($existing->attachment_path, FILTER_VALIDATE_URL)) {
-            Storage::disk('local')->delete($existing->attachment_path);
-        }
         $notifications = app(AssignmentNotificationService::class);
         $notifications->sendSubmissionReceived($submission);
         if ($submission->status === 'graded') {

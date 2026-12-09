@@ -78,4 +78,9 @@ class LearningPlan extends Model
     {
         return $this->hasMany(TutorAssignment::class)->latest('starts_on');
     }
+
+    public function progressReports(): HasMany
+    {
+        return $this->hasMany(ProgressReport::class)->latest('version');
+    }
 }

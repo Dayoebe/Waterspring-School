@@ -32,6 +32,11 @@ class LearningObjective extends Model
         return $this->hasMany(ObjectiveProgressEntry::class)->latest('recorded_at');
     }
 
+    public function assessmentEvidence(): HasMany
+    {
+        return $this->hasMany(AssessmentEvidence::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

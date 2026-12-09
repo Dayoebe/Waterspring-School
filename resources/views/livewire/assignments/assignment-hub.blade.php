@@ -212,9 +212,44 @@
 
                 @if($isStudent)
                     @php $submission = $selectedAssignment->submissions->firstWhere('student_record_id', auth()->user()->studentRecord?->id); @endphp
+                    @if($submission)
+                        <div class="mt-6 space-y-4 border-t border-slate-200 pt-5">
+                            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                                <h3 class="font-bold text-emerald-900">Assignment submitted</h3>
+                                <p class="mt-1 text-sm text-emerald-800">Your one attempt is complete. Review your responses below.</p>
+                                @if($submission->graded_at)
+                                    <p class="mt-3 font-bold text-emerald-900">Score: {{ $submission->score + 0 }}{{ $selectedAssignment->max_score ? '/'.($selectedAssignment->max_score + 0) : '' }}</p>
+                                    @if($submission->feedback)<p class="mt-2 text-sm text-emerald-800">{{ $submission->feedback }}</p>@endif
+                                @else
+                                    <p class="mt-3 text-sm font-semibold text-blue-800">Your submission is awaiting teacher review.</p>
+                                @endif
+                            </div>
+                            @if($submission->response_text)<div class="rounded-xl border border-slate-200 p-4"><p class="text-xs font-bold uppercase text-slate-500">Submitted response</p><p class="mt-2 whitespace-pre-line text-sm text-slate-800">{{ $submission->response_text }}</p></div>@endif
+                            @if($submission->attachment_path)<button type="button" wire:click="downloadSubmission({{ $submission->id }})" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"><i class="fas fa-paperclip mr-2"></i>{{ $submission->attachment_name }}</button>@endif
+                            @foreach($selectedAssignment->questions as $question)
+                                @php $questionAnswer = $submission->answers->firstWhere('assignment_question_id', $question->id); @endphp
+                                <div class="rounded-xl border border-slate-200 p-4">
+                                    <p class="text-xs font-bold uppercase text-slate-500">Question {{ $loop->iteration }} · {{ $questionTypes[$question->question_type] }} · {{ $question->points + 0 }} marks</p>
+                                    <p class="mt-2 text-sm font-semibold text-slate-900">{{ $question->prompt }}</p>
+                                    <p class="mt-3 whitespace-pre-line text-sm text-slate-700"><span class="font-semibold">Your answer:</span> {{ implode(', ', $questionAnswer?->answer ?? []) ?: 'No answer submitted' }}</p>
+                                    @if($question->isAutomaticallyMarked())
+                                        <p class="mt-2 text-sm font-bold {{ $questionAnswer?->is_correct ? 'text-emerald-700' : 'text-red-700' }}">{{ $questionAnswer?->is_correct ? 'Correct' : 'Incorrect' }}</p>
+                                        <p class="mt-1 text-sm text-slate-700"><span class="font-semibold">Correct answer:</span> {{ implode(', ', $question->correct_answers ?? []) ?: 'No model answer provided' }}</p>
+                                        @if($question->explanation)<p class="mt-2 text-sm text-slate-600"><span class="font-semibold">Explanation:</span> {{ $question->explanation }}</p>@endif
+                                    @elseif($questionAnswer?->score !== null)
+                                        <p class="mt-2 text-sm font-semibold text-slate-700">Score: {{ $questionAnswer->score + 0 }}/{{ $question->points + 0 }}</p>
+                                        @if($questionAnswer->feedback)<p class="mt-1 text-sm text-slate-600">{{ $questionAnswer->feedback }}</p>@endif
+                                    @else
+                                        <p class="mt-2 text-sm text-blue-700">Awaiting teacher review.</p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
                     <form wire:submit="submitAssignment" class="mt-6 border-t border-slate-200 pt-5"><h3 class="font-bold text-slate-900">{{ $submission ? 'Update your submission' : 'Submit your work' }}</h3>
                         @if($selectedAssignment->questions->isNotEmpty())<div class="mt-4 space-y-5">@foreach($selectedAssignment->questions as $question)<div class="rounded-xl border border-slate-200 p-4"><p class="text-xs font-bold uppercase text-slate-500">Question {{ $loop->iteration }} · {{ $questionTypes[$question->question_type] }} · {{ $question->points + 0 }} marks</p><p class="mt-2 text-sm font-semibold leading-6 text-slate-900">{{ $question->prompt }} @if(!$question->is_required)<span class="text-xs font-normal text-slate-400">(optional)</span>@endif</p><div class="mt-3">@if(in_array($question->question_type, ['multiple_choice', 'true_false'], true))<div class="space-y-2">@foreach($question->options as $option)<label class="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-3 text-sm hover:bg-slate-50"><input type="radio" wire:model="studentAnswers.{{ $question->id }}" value="{{ $option }}" class="text-red-600 focus:ring-red-500">{{ $option }}</label>@endforeach</div>@elseif($question->question_type === 'multiple_select')<div class="space-y-2">@foreach($question->options as $option)<label class="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-3 text-sm hover:bg-slate-50"><input type="checkbox" wire:model="studentAnswers.{{ $question->id }}" value="{{ $option }}" class="rounded text-red-600 focus:ring-red-500">{{ $option }}</label>@endforeach</div>@elseif($question->question_type === 'long_essay')<textarea rows="7" wire:model="studentAnswers.{{ $question->id }}" class="w-full rounded-xl border-slate-300 text-sm" placeholder="Write your essay"></textarea>@else<input wire:model="studentAnswers.{{ $question->id }}" class="w-full rounded-xl border-slate-300 text-sm" placeholder="Enter your answer">@endif @error('studentAnswers.'.$question->id)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div></div>@endforeach</div>@endif
                         <textarea rows="4" wire:model="submissionText" class="mt-3 w-full rounded-xl border-slate-300 px-4 py-3 text-sm" placeholder="{{ $selectedAssignment->questions->isNotEmpty() ? 'Optional note for your teacher' : 'Write your answer or a note about the attached work.' }}"></textarea>@error('submissionText')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror<input type="file" wire:model="submissionFile" class="mt-3 block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">@error('submissionFile')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror @if($submission?->attachment_path)<button type="button" wire:click="downloadSubmission({{ $submission->id }})" class="mt-2 text-xs font-semibold text-blue-700"><i class="fas fa-paperclip mr-1"></i>{{ $submission->attachment_name }}</button>@endif<button class="mt-4 w-full rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white hover:bg-red-700">{{ $submission ? 'Resubmit work' : 'Submit assignment' }}</button>@if($submission?->graded_at)<div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p class="font-bold text-emerald-800">Score: {{ $submission->score + 0 }}{{ $selectedAssignment->max_score ? '/'.($selectedAssignment->max_score + 0) : '' }}</p>@if($submission->feedback)<p class="mt-2 text-sm text-emerald-800">{{ $submission->feedback }}</p>@endif</div>@endif</form>
+                    @endif
                 @elseif($canManage)
                     @if($gradingSubmissionId)
                         @php $gradingSubmission = $selectedAssignment->submissions->firstWhere('id', $gradingSubmissionId); @endphp
