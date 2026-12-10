@@ -386,7 +386,7 @@ class StudentRecord extends Model
     {
         return $this->academicYears()
             ->where('academic_year_id', $academicYearId)
-            ->wherePivot('my_class_id', $classId)
+            ->wherePivot('my_class_id', '=', $classId)
             ->exists();
     }
 
@@ -597,7 +597,7 @@ class StudentRecord extends Model
 
     public function currentAcademicYear()
     {
-        return $this->academicYears()->wherePivot('academic_year_id', $this->user->school->academicYear->id);
+        return $this->academicYears()->wherePivot('academic_year_id', '=', $this->user->school->academicYear->id);
     }
 
     public function results()

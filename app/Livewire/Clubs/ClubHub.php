@@ -210,7 +210,7 @@ class ClubHub extends Component
         $student = $this->resolveMembershipStudent($studentId);
         $club = Club::query()->where('is_active', true)->findOrFail($clubId);
         $activeCount = $club->members()->wherePivotIn('status', ['active', 'pending_leave'])->count();
-        abort_if($club->capacity && $activeCount >= $club->capacity && ! $club->members()->whereKey($student->id)->wherePivot('status', 'active')->exists(), 422, 'This club has reached its capacity.');
+        abort_if($club->capacity && $activeCount >= $club->capacity && ! $club->members()->whereKey($student->id)->wherePivot('status', '=', 'active')->exists(), 422, 'This club has reached its capacity.');
         abort_if($club->members()->whereKey($student->id)->wherePivotIn('status', ['active', 'pending_join', 'pending_leave'])->exists(), 422, 'There is already an active membership or pending request for this club.');
         $club->members()->syncWithoutDetaching([$student->id => ['joined_on' => now()->toDateString(), 'status' => 'pending_join', 'added_by' => $user->id]]);
         $club->members()->updateExistingPivot($student->id, ['status' => 'pending_join', 'added_by' => $user->id]);
@@ -222,7 +222,7 @@ class ClubHub extends Component
     {
         $student = $this->resolveMembershipStudent($studentId);
         $club = Club::query()->findOrFail($clubId);
-        abort_unless($club->members()->whereKey($student->id)->wherePivot('status', 'active')->exists(), 422, 'This student is not an active member of the club.');
+        abort_unless($club->members()->whereKey($student->id)->wherePivot('status', '=', 'active')->exists(), 422, 'This student is not an active member of the club.');
         $club->members()->updateExistingPivot($student->id, ['status' => 'pending_leave', 'added_by' => auth()->id()]);
         session()->flash('success', 'The request to leave '.$club->name.' is awaiting moderator approval. Membership remains active until then.');
     }
@@ -280,7 +280,7 @@ class ClubHub extends Component
         $club = Club::query()->findOrFail($this->selectedClubId);
         $student = $this->studentQuery()->findOrFail($this->selectedStudentId);
         $activeCount = $club->members()->wherePivotIn('status', ['active', 'pending_leave'])->count();
-        if ($club->capacity && $activeCount >= $club->capacity && ! $club->members()->whereKey($student->id)->wherePivot('status', 'active')->exists()) {
+        if ($club->capacity && $activeCount >= $club->capacity && ! $club->members()->whereKey($student->id)->wherePivot('status', '=', 'active')->exists()) {
             $this->addError('selectedStudentId', 'This club has reached its capacity.');
 
             return;

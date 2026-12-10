@@ -30,7 +30,7 @@ Add `OPENROUTER_API_KEY` and optionally override `OPENROUTER_MODEL` or `OPENROUT
 - Student practice attempts are separate from official results and never update marks.
 - Family requests resolve the selected child through the existing parent relationship and accept only approved results whose term has been published.
 - Prompts contain bounded curriculum excerpts and the minimum selected record data. Logs contain identifiers and error classes, not prompt or response bodies.
-- `CLASS_PILOT_RETENTION_DAYS` records the intended retention policy, but the repository does not currently include a ClassPilot pruning command. Do not claim automatic deletion until a reviewed cleanup job is implemented and scheduled.
+- `CLASS_PILOT_RETENTION_DAYS` controls the scheduled daily pruning of expired ClassPilot conversations. Keep the Laravel scheduler running in the deployment environment; operators can also run `php artisan classpilot:prune-conversations --days=90` manually when required.
 - AI output is educational guidance, not an official school statement, human teacher, or counsellor.
 
 ClassPilot access is controlled by `access classpilot` plus the role-specific teacher, student, or family permission. Teacher approvals are audit logged. Provider credentials, prompts, responses, and unpublished school data must never be moved into browser-side JavaScript.
