@@ -39,10 +39,21 @@
                                         <span class="inline-flex px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-semibold">
                                             {{ $subjects->find($pivot->timetable_time_slot_weekdayable_id)?->name }}
                                         </span>
+                                        @if($pivot->teacher_id)
+                                            <span class="mt-1 block text-[11px] text-gray-600">{{ $teacherNames[$pivot->teacher_id] ?? 'Assigned teacher' }}</span>
+                                        @else
+                                            <span class="mt-1 block text-[11px] font-semibold text-red-600">Teacher required</span>
+                                        @endif
                                     @elseif($pivot->timetable_time_slot_weekdayable_type === "App\\Models\\CustomTimetableItem")
                                         <span class="inline-flex px-2 py-1 bg-purple-100 text-purple-800 rounded text-xs font-semibold">
                                             {{ $customItems->find($pivot->timetable_time_slot_weekdayable_id)?->name }}
                                         </span>
+                                    @endif
+                                    @if($canUpdateTimetable)
+                                        <button type="button" wire:click.stop="toggleCellLock({{ $timeSlot->id }}, {{ $weekday->id }})"
+                                            class="mt-2 block text-[11px] font-bold {{ $pivot->is_locked ? 'text-amber-700' : 'text-gray-500 hover:text-indigo-700' }}">
+                                            <i class="fas {{ $pivot->is_locked ? 'fa-lock' : 'fa-lock-open' }} mr-1"></i>{{ $pivot->is_locked ? 'Locked' : 'Lock' }}
+                                        </button>
                                     @endif
                                 @else
                                     <span class="text-gray-400 text-xs">Click to assign</span>

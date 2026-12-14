@@ -6,7 +6,12 @@
                     <h2 class="text-2xl font-bold text-gray-900">
                         <i class="fas fa-calendar-week mr-2"></i>Timetable: {{ $currentTimetable->name }}
                     </h2>
-                    <p class="mt-1 text-sm text-gray-500">{{ $currentTimetable->myClass->name }}</p>
+                    <div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
+                        <span>{{ $currentTimetable->myClass->name }}</span>
+                        <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $currentTimetable->status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                            {{ ucfirst($currentTimetable->status ?? 'draft') }} · revision {{ $currentTimetable->revision ?? 1 }}
+                        </span>
+                    </div>
                 </div>
                 @if($canUpdateTimetable)
                     <button wire:click="switchMode('list')"
@@ -42,13 +47,19 @@
                 </div>
             @endif
 
+            @error('timetableRevision')
+                <div class="rounded border border-red-300 bg-red-50 px-4 py-3 font-semibold text-red-800"><i class="fas fa-rotate mr-2"></i>{{ $message }}</div>
+            @enderror
+
             @if($canUpdateTimetable)
+                @include('livewire.timetable.partials.smart-generator')
+
                 <div id="attach-form" class="rounded-lg border border-indigo-200 bg-indigo-50 p-4">
                     <h5 class="mb-4 text-lg font-bold text-gray-800">
                         <i class="fas fa-link mr-2"></i>Attach Subject/Item
                     </h5>
 
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-5">
                         <div>
                             <label class="mb-2 block text-sm font-semibold text-gray-700">Time Slot</label>
                             <select wire:model.live="selectedTimeSlot"
@@ -84,7 +95,7 @@
 
                         <div>
                             <label class="mb-2 block text-sm font-semibold text-gray-700">Subject/Item</label>
-                            <select wire:model="recordId"
+                            <select wire:model.live="recordId"
                                 class="w-full rounded-lg border border-gray-300 p-2.5 focus:border-indigo-500 focus:ring-indigo-500">
                                 <option value="">Make Blank</option>
                                 @if($recordType === 'subject')
@@ -98,12 +109,48 @@
                                 @endif
                             </select>
                         </div>
+                        <div>
+                            <label class="mb-2 block text-sm font-semibold text-gray-700">Eligible Teacher</label>
+                            <select wire:model="selectedTeacherId" @disabled($recordType !== 'subject')
+                                class="w-full rounded-lg border border-gray-300 p-2.5 focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100">
+                                <option value="">Select teacher</option>
+                                @foreach($eligibleTeachers as $teacher)
+                                    <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
+                                @endforeach
+                            </select>
+                            @if($recordType === 'subject' && $recordId && $eligibleTeachers->isEmpty())
+                                <p class="mt-1 text-xs font-semibold text-red-700">No eligible teacher is assigned.</p>
+                            @endif
+                            @error('selectedTeacherId')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                        </div>
                     </div>
 
-                    <button wire:click="attachRecord"
-                        class="mt-4 rounded-lg bg-indigo-600 px-6 py-2.5 font-semibold text-white hover:bg-indigo-700">
-                        <i class="fas fa-check mr-2"></i>Save Cell
-                    </button>
+                    <div class="mt-4 flex flex-wrap gap-3">
+                        <button wire:click="attachRecord" class="rounded-lg bg-indigo-600 px-6 py-2.5 font-semibold text-white hover:bg-indigo-700">
+                            <i class="fas fa-check mr-2"></i>Save Cell
+                        </button>
+                        <button wire:click="suggestSubjects" wire:loading.attr="disabled" wire:target="suggestSubjects"
+                            class="rounded-lg border border-indigo-300 bg-white px-6 py-2.5 font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50">
+                            <i class="fas fa-lightbulb mr-2"></i><span wire:loading.remove wire:target="suggestSubjects">Suggest Subjects</span><span wire:loading wire:target="suggestSubjects">Checking constraints…</span>
+                        </button>
+                        @if($moveSourceSlotId)
+                            <button wire:click="cancelMoveOrSwap" class="rounded-lg bg-amber-100 px-6 py-2.5 font-semibold text-amber-900 hover:bg-amber-200"><i class="fas fa-times mr-2"></i>Cancel move/swap</button>
+                        @else
+                            <button wire:click="beginMoveOrSwap" class="rounded-lg border border-slate-300 bg-white px-6 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"><i class="fas fa-right-left mr-2"></i>Move / Swap</button>
+                        @endif
+                    </div>
+                    @if($moveSourceSlotId)<p class="mt-3 rounded-lg bg-amber-100 p-2 text-sm font-bold text-amber-900">Click the destination cell in the timetable grid. Locked cells cannot be moved.</p>@endif
+                    @if($periodSuggestions)
+                        <div class="mt-4 grid gap-3 md:grid-cols-2">
+                            @foreach($periodSuggestions as $suggestion)
+                                <button type="button" wire:click="acceptSuggestion({{ $suggestion['subject_id'] }}, {{ $suggestion['teacher_id'] }})"
+                                    class="rounded-lg border border-emerald-200 bg-white p-3 text-left hover:border-emerald-400 hover:bg-emerald-50">
+                                    <span class="block font-bold text-gray-900">{{ $suggestion['subject'] }} · {{ $suggestion['teacher'] }}</span>
+                                    <span class="mt-1 block text-xs text-gray-600">{{ $suggestion['reason'] }} {{ $suggestion['remaining'] }} allocation(s) remaining.</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             @else
                 <div class="rounded border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800">

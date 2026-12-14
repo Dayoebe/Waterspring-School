@@ -54,6 +54,7 @@
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Description</th>
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Class</th>
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Time Slots</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Status</th>
                             <th class="px-4 py-3 text-right text-sm font-semibold text-gray-700">Actions</th>
                         </tr>
                     </thead>
@@ -68,6 +69,7 @@
                                         {{ $timetable->timeSlots->count() }} slots
                                     </span>
                                 </td>
+                                <td class="px-4 py-4 text-sm"><span class="rounded-full px-2 py-1 text-xs font-bold {{ ($timetable->status ?? 'draft') === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">{{ ucfirst($timetable->status ?? 'draft') }}</span></td>
                                 <td class="px-4 py-4 text-right text-sm">
                                     <div class="inline-flex gap-2">
                                         @if($canReadTimetable)
