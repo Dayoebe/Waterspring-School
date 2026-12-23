@@ -1,2 +1,2 @@
-// Alpine is provided by Livewire in this application.
-// Keep this bundle free of a separate Alpine bootstrap to avoid breaking $wire.
+// Alpine is provided by Livewire. Echo handles authenticated Reverb channels.
+import './echo';
