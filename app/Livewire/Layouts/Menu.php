@@ -57,6 +57,20 @@ class Menu extends Component
                 'submenu' => array_values(array_filter([
                     [
                         'type' => 'menu-item',
+                        'icon' => 'fas fa-comments',
+                        'text' => 'School Connect',
+                        'route' => 'school-connect.index',
+                        'permissions' => ['access school connect'],
+                    ],
+                    [
+                        'type' => 'menu-item',
+                        'icon' => 'fas fa-shield-halved',
+                        'text' => 'Manage School Connect',
+                        'route' => 'school-connect.manage',
+                        'permissions' => ['manage school connect'],
+                    ],
+                    [
+                        'type' => 'menu-item',
                         'text' => 'View Student Results',
                         'route' => 'result.view.student',
                         'roles' => ['student', 'parent'],

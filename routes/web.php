@@ -108,6 +108,8 @@ use App\Livewire\Schemes\SchemeOfWorkHub;
 use App\Livewire\Schools\ManageSchools;
 use App\Livewire\Schools\ManageSiteSettings;
 use App\Livewire\Schools\SchoolDetail;
+use App\Livewire\SchoolConnect\ManageSchoolConnect;
+use App\Livewire\SchoolConnect\SchoolConnectHub;
 use App\Livewire\Sections\ManageSections;
 use App\Livewire\Sections\SectionDetail;
 use App\Livewire\Staff\ManageStaffDirectory;
@@ -439,6 +441,10 @@ Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/dashboard/portal-notices', MyBroadcastInbox::class)
         ->middleware('permission:view own broadcasts')
         ->name('broadcasts.inbox');
+
+    Route::get('/dashboard/school-connect', SchoolConnectHub::class)
+        ->middleware('permission:access school connect')
+        ->name('school-connect.index');
 
     Route::get('/dashboard/parent/student-welfare', ParentStudentWelfare::class)
         ->middleware('permission:read own child attendance|read own child discipline')
@@ -901,6 +907,10 @@ Route::middleware($adminMiddleware)->prefix('dashboard')->group(function () {
         Route::get('broadcasts', ManageBroadcastMessages::class)
             ->middleware('permission:read broadcast message')
             ->name('broadcasts.manage');
+
+        Route::get('school-connect/manage', ManageSchoolConnect::class)
+            ->middleware('permission:manage school connect')
+            ->name('school-connect.manage');
 
         // Media Library
         Route::get('media-library', ManageMediaLibrary::class)
