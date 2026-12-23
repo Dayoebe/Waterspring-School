@@ -274,6 +274,18 @@ class User extends Authenticatable
         return $this->hasMany(BroadcastMessageRecipient::class);
     }
 
+    public function communityMemberships(): HasMany
+    {
+        return $this->hasMany(CommunityConversationMember::class);
+    }
+
+    public function communityConversations(): BelongsToMany
+    {
+        return $this->belongsToMany(CommunityConversation::class, 'community_conversation_members', 'user_id', 'conversation_id')
+            ->withPivot(['role', 'status', 'notification_level', 'last_read_message_id', 'joined_at', 'muted_until'])
+            ->withTimestamps();
+    }
+
     public function createdAssignments()
     {
         return $this->hasMany(Assignment::class, 'teacher_id');
