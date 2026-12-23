@@ -11,6 +11,12 @@ class PermissionMatrix
     public static function roles(): array
     {
         $principal = [
+            'access school connect',
+            'send school connect messages',
+            'create school connect conversations',
+            'create school connect announcements',
+            'manage school connect',
+            'moderate school connect',
             'view dashboard',
             'manage own profile',
             'change own password',
@@ -229,6 +235,9 @@ class PermissionMatrix
         ];
 
         $teacher = [
+            'access school connect',
+            'send school connect messages',
+            'create school connect conversations',
             'view dashboard',
             'manage own profile',
             'change own password',
@@ -312,6 +321,8 @@ class PermissionMatrix
         ];
 
         $student = [
+            'access school connect',
+            'send school connect messages',
             'view dashboard',
             'manage own profile',
             'change own password',
@@ -345,6 +356,9 @@ class PermissionMatrix
         ];
 
         $parent = [
+            'access school connect',
+            'send school connect messages',
+            'create school connect conversations',
             'view dashboard',
             'manage own profile',
             'change own password',

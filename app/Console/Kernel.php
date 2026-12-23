@@ -87,6 +87,11 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping()
             ->onOneServer();
 
+        $schedule->command('school-connect:prune')
+            ->dailyAt('01:55')
+            ->withoutOverlapping()
+            ->onOneServer();
+
         $schedule->command('ops:backup --prune')
             ->dailyAt('02:00')
             ->when(fn (): bool => (bool) config('operations.backups.enabled'))

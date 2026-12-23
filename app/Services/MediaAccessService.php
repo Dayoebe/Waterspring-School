@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CommunityMessageAttachment;
 use App\Models\MediaAsset;
 use App\Models\MemoryBookEntry;
 use App\Models\ParentRecord;
@@ -39,6 +40,13 @@ class MediaAccessService
         }
         if ($viewer->id === $asset->uploaded_by || $viewer->can('moderate community content')) {
             return true;
+        }
+        if ($asset->usage_area === 'school_connect') {
+            return CommunityMessageAttachment::query()
+                ->where('media_asset_id', $asset->id)
+                ->whereHas('message.conversation.members', fn ($query) => $query
+                    ->where('user_id', $viewer->id)->where('status', 'active'))
+                ->exists();
         }
         if ($asset->usage_area === 'personalised_learning') {
             $courses = Course::query()->withoutGlobalScopes()
