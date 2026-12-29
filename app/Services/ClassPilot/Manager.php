@@ -68,6 +68,7 @@ class Manager
             'personalised_tutor' => '{"answer":"...","hints":["..."],"example":"...","practice_question":"...","suggested_next_steps":["..."]}',
             'personalised_teacher_resource' => '{"title":"...","resource_type":"lesson_notes|worksheet|quiz|differentiated_exercises|teaching_activity|examples|progress_report_draft","summary":"...","objectives":["..."],"content":[{"heading":"...","body":"..."}],"activities":["..."],"questions":[{"prompt":"...","answer_or_guide":"..."}],"adaptations":["..."],"teacher_review_notes":["..."]}',
             'personalised_progress_advice' => '{"summary":"...","patterns":["..."],"priority_objectives":["..."],"recommendations":["..."],"suggested_activities":["..."],"cautions":["..."]}',
+            'library_book_preview' => '{"summary":"...","why_read":["..."],"key_topics":["..."],"what_you_might_learn":["..."],"suitable_for":"...","questions_to_consider":["..."],"limitations":"..."}',
             'family' => '{"answer":"...","key_points":["..."],"practical_steps":["..."],"reflection_questions":["..."],"when_to_seek_support":["..."],"suggested_next_steps":["..."]}',
         ];
         $schema = $schemas[$feature] ?? $schemas['tutor'];
@@ -95,6 +96,7 @@ class Manager
                 'personalised_tutor' => 'Act as an age-appropriate learning coach using only the supplied learning context. Explain and simplify, offer a hint before a full solution, encourage the learner to reason independently, and include one short practice question when useful. Do not reveal hidden answers from formal assessments, invent progress, diagnose the learner, apply labels, or claim to change their plan or grade.',
                 'personalised_teacher_resource' => 'Create an editable formal learning-resource draft for teacher review. Follow the requested resource type and learner objectives. Keep differentiation respectful and based only on the supplied learning context. Do not diagnose, label, claim publication, invent school records, alter a plan, or assign a final grade.',
                 'personalised_progress_advice' => 'Analyse only the supplied objective, assessment and lesson-progress snapshot. Identify cautious patterns and practical next steps. Recommendations are advisory: do not diagnose, assign labels, make consequential decisions, alter the plan, or claim causation from limited evidence. Put data limitations in cautions.',
+                'library_book_preview' => 'Create a short, age-appropriate book preview to help a learner decide whether to borrow the book. Use the supplied catalogue information as the primary source. Do not pretend to have read the full book, and do not invent plot events, characters, quotations, awards, reading-level claims, or author facts. If the catalogue information is too limited to support a factual claim, say so in limitations and keep the wording general. This is a preview, not a replacement for reading the book. Do not include Markdown.',
                 default => '',
             };
 

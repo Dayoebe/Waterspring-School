@@ -9,6 +9,8 @@ use App\Models\SchoolResource;
 use App\Models\SchoolResourceLoan;
 use App\Models\User;
 use App\Services\AuditTrail;
+use App\Services\ClassPilot\Exceptions\ClassPilotException;
+use App\Services\ClassPilot\Manager;
 use App\Services\LibraryBorrowingService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +39,12 @@ class LibraryBorrowing extends Component
     public string $dateTo = '';
 
     public ?int $selectedBookId = null;
+
+    public ?int $bookPreviewBookId = null;
+
+    public array $bookPreview = [];
+
+    public ?string $aiError = null;
 
     public ?int $actionLoanId = null;
 
@@ -122,6 +130,43 @@ class LibraryBorrowing extends Component
     public function showBook(int $id): void
     {
         $this->selectedBookId = $this->bookQuery()->findOrFail($id)->id;
+        $this->resetBookPreview();
+    }
+
+    public function generateBookPreview(Manager $manager): void
+    {
+        abort_unless(auth()->user()->can('read school resources'), 403);
+        $book = $this->bookQuery()->findOrFail($this->selectedBookId);
+        $this->aiError = null;
+
+        try {
+            $this->bookPreview = $manager->generate(auth()->user(), 'library_book_preview', [
+                'title' => $book->name,
+                'author_or_brand' => $book->author_or_brand,
+                'category' => $book->category,
+                'description' => $book->description,
+                'catalogue_notes' => $book->notes,
+                'catalogue_code' => $book->code,
+            ], [
+                'grounded' => true,
+                'sources' => ['school library catalogue'],
+                'text' => collect([
+                    'Title: '.$book->name,
+                    'Author or publisher: '.($book->author_or_brand ?: 'Not recorded'),
+                    'Category: '.($book->category ?: 'Not recorded'),
+                    'Description: '.($book->description ?: 'Not recorded'),
+                    'Catalogue notes: '.($book->notes ?: 'Not recorded'),
+                ])->join("\n"),
+            ]);
+            $this->bookPreviewBookId = $book->id;
+        } catch (ClassPilotException $exception) {
+            $this->aiError = $exception->getMessage();
+        }
+    }
+
+    public function resetBookPreview(): void
+    {
+        $this->reset(['bookPreviewBookId', 'bookPreview', 'aiError']);
     }
 
     public function requestBook(int $id, LibraryBorrowingService $service): void
@@ -341,6 +386,7 @@ class LibraryBorrowing extends Component
     public function resetAction(): void
     {
         $this->reset(['selectedBookId', 'actionLoanId', 'borrowerId', 'borrowerSearch', 'issuedAt', 'dueAt', 'rejectionReason', 'returnNotes', 'actionMode']);
+        $this->resetBookPreview();
         $this->quantity = 1;
         $this->returnCondition = 'good';
         $this->resetValidation();
