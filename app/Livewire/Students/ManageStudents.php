@@ -815,46 +815,74 @@ class ManageStudents extends Component
     {
         $schoolId = auth()->user()->school_id;
         $currentAcademicYearId = auth()->user()->school->academic_year_id;
+        $activeRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
+            $schoolId,
+            $currentAcademicYearId,
+            $this->appliedClass !== '' ? (int) $this->appliedClass : null,
+            $this->selectedSection !== '' ? (int) $this->selectedSection : null,
+        );
 
         $query = User::role('student')
             ->select('users.*')
             ->join('student_records', 'student_records.user_id', '=', 'users.id')
-            ->where('users.school_id', $schoolId);
+            ->where('users.school_id', $schoolId)
+            ->where('student_records.is_graduated', false);
 
-        if ($currentAcademicYearId) {
-            $pivotData = DB::table('academic_year_student_record')
-                ->where('academic_year_id', $currentAcademicYearId)
-                ->when($this->appliedClass, fn ($q) => $q->where('my_class_id', $this->appliedClass))
-                ->when($this->selectedSection, fn ($q) => $q->where('section_id', $this->selectedSection))
-                ->select('student_record_id')
-                ->get();
-
-            $studentRecordIds = $pivotData->pluck('student_record_id')->filter()->values();
-
-            $fallbackStudentRecordIds = DB::table('student_records')
-                ->join('users', 'users.id', '=', 'student_records.user_id')
-                ->where('users.school_id', $schoolId)
-                ->whereNull('users.deleted_at')
-                ->where('student_records.is_graduated', false)
-                ->when($this->appliedClass, fn ($q) => $q->where('student_records.my_class_id', $this->appliedClass))
-                ->when($this->selectedSection, fn ($q) => $q->where('student_records.section_id', $this->selectedSection))
-                ->pluck('student_records.id')
-                ->filter()
-                ->values();
-
-            $studentRecordIds = $studentRecordIds
-                ->merge($fallbackStudentRecordIds)
-                ->unique()
-                ->values();
-
-            if ($studentRecordIds->isEmpty()) {
+        if ($this->appliedStatus === 'active') {
+            // Active means enrolled in an instructional class for the current
+            // academic year, with an unlocked account.
+            if ($activeRecordIds->isEmpty()) {
                 $query->whereRaw('1 = 0');
             } else {
-                $query->whereIn('student_records.id', $studentRecordIds);
+                $query->whereIn('student_records.id', $activeRecordIds->all());
+            }
+        } elseif ($this->appliedStatus === 'needs_class') {
+            // Keep unassigned students visible to administrators so they can
+            // correct the missing class placement.
+            $query->where('users.locked', false);
+            $allActiveRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear($schoolId, $currentAcademicYearId);
+            if ($allActiveRecordIds->isNotEmpty()) {
+                $query->whereNotIn('student_records.id', $allActiveRecordIds->all());
             }
         } else {
-            $query->when($this->appliedClass, fn ($q) => $q->where('student_records.my_class_id', $this->appliedClass))
-                ->when($this->selectedSection, fn ($q) => $q->where('student_records.section_id', $this->selectedSection));
+            if ($currentAcademicYearId) {
+                $pivotData = DB::table('academic_year_student_record')
+                    ->where('academic_year_id', $currentAcademicYearId)
+                    ->whereNotNull('my_class_id')
+                    ->when($this->appliedClass, fn ($q) => $q->where('my_class_id', $this->appliedClass))
+                    ->when($this->selectedSection, fn ($q) => $q->where('section_id', $this->selectedSection))
+                    ->pluck('student_record_id');
+
+                $fallbackStudentRecordIds = DB::table('student_records')
+                    ->join('users', 'users.id', '=', 'student_records.user_id')
+                    ->where('users.school_id', $schoolId)
+                    ->whereNull('users.deleted_at')
+                    ->where('student_records.is_graduated', false)
+                    ->whereNotExists(function ($subquery) use ($currentAcademicYearId) {
+                        $subquery->select(DB::raw(1))
+                            ->from('academic_year_student_record as current_placement')
+                            ->whereColumn('current_placement.student_record_id', 'student_records.id')
+                            ->where('current_placement.academic_year_id', $currentAcademicYearId);
+                    })
+                    ->when($this->appliedClass, fn ($q) => $q->where('student_records.my_class_id', $this->appliedClass))
+                    ->when($this->selectedSection, fn ($q) => $q->where('student_records.section_id', $this->selectedSection))
+                    ->pluck('student_records.id');
+
+                $studentRecordIds = $pivotData->merge($fallbackStudentRecordIds)->unique()->values();
+
+                if ($studentRecordIds->isEmpty()) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('student_records.id', $studentRecordIds->all());
+                }
+            } else {
+                $query->when($this->appliedClass, fn ($q) => $q->where('student_records.my_class_id', $this->appliedClass))
+                    ->when($this->selectedSection, fn ($q) => $q->where('student_records.section_id', $this->selectedSection));
+            }
+
+            if ($this->appliedStatus === 'locked') {
+                $query->where('users.locked', true);
+            }
         }
 
         $sortColumns = [
@@ -873,7 +901,6 @@ class ManageStudents extends Component
                         ->orWhere('student_records.admission_number', 'like', '%'.$this->search.'%');
                 });
             })
-            ->when($this->appliedStatus !== '', fn ($q) => $q->where('users.locked', $this->appliedStatus))
             ->orderBy($sortColumns[$this->sortField] ?? 'users.name', $this->sortDirection)
             ->orderBy('users.name');
     }

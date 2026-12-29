@@ -907,12 +907,13 @@ class DashboardStats extends Component
             return 0;
         }
 
-        return User::query()
+        $enrolledStudentAccounts = User::query()
             ->where('school_id', $schoolId)
             ->role('student')
-            ->where('locked', true)
             ->whereHas('studentRecord', fn ($query) => $query->where('is_graduated', false))
             ->count();
+
+        return max(0, $enrolledStudentAccounts - (int) ($activeStudentsCount ?? $this->getActiveStudentsCount($schoolId)));
     }
 
     private function getGraduatedStudentsCount(?int $schoolId): int

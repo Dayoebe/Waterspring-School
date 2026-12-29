@@ -106,12 +106,12 @@ class EnrollmentAnalytics extends Component
 
         $totalStudents = User::query()->where('school_id', $schoolId)->role('student')->count();
         $activeStudents = $activeStudentRecordIds->count();
-        $inactiveStudents = User::query()
+        $enrolledStudentAccounts = User::query()
             ->where('school_id', $schoolId)
             ->role('student')
-            ->where('locked', true)
             ->whereHas('studentRecord', fn ($query) => $query->where('is_graduated', false))
             ->count();
+        $inactiveStudents = max(0, $enrolledStudentAccounts - $activeStudents);
         $graduatedStudents = User::query()
             ->where('school_id', $schoolId)
             ->role('student')

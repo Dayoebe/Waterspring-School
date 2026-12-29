@@ -53,12 +53,12 @@ class Dashboard extends Component
         );
 
         $totalStudents = $studentRecordIds->count();
-        $inactiveStudents = User::query()
+        $enrolledStudentAccounts = User::query()
             ->where('school_id', $schoolId)
             ->role('student')
-            ->where('locked', true)
             ->whereHas('studentRecord', fn ($query) => $query->where('is_graduated', false))
             ->count();
+        $inactiveStudents = max(0, $enrolledStudentAccounts - $totalStudents);
 
         $results = Result::where('academic_year_id', $this->academicYearId)
             ->where('semester_id', $this->semesterId)

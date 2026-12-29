@@ -886,7 +886,10 @@ class ManageClasses extends Component
             'teachers' => $teachers,
             'totalClasses' => MyClass::whereHas('classGroup', fn($q) => $q->where('school_id', auth()->user()->school_id))->count(),
             'totalClassGroups' => $classGroups->count(),
-            'totalStudents' => User::role('student')->where('school_id', auth()->user()->school_id)->where('locked', false)->count(),
+            'totalStudents' => StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
+                auth()->user()->school_id,
+                auth()->user()->school?->academic_year_id
+            )->count(),
         ])->layout('layouts.dashboard');
     }
 }

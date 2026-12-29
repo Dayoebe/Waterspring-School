@@ -95,9 +95,10 @@
             </label>
             <select wire:model.live="selectedStatus" 
                     class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                <option value="">All Statuses</option>
-                <option value="0">Active</option>
-                <option value="1">Locked</option>
+                <option value="">All Students</option>
+                <option value="active">Active (in a class)</option>
+                <option value="needs_class">Needs a class</option>
+                <option value="locked">Locked</option>
             </select>
         </div>
 
@@ -223,8 +224,9 @@
                         @endif
                     </td>
                     <td class="px-6 py-4">
-                        <span class="px-3 py-1 {{ $student->locked ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }} rounded-full text-xs font-semibold">
-                            {{ $student->locked ? 'Locked' : 'Active' }}
+                        @php($isActiveStudent = $student->studentRecord?->isActiveStudent() ?? false)
+                        <span class="px-3 py-1 {{ $student->locked ? 'bg-red-100 text-red-800' : ($isActiveStudent ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800') }} rounded-full text-xs font-semibold">
+                            {{ $student->locked ? 'Locked' : ($isActiveStudent ? 'Active' : 'Needs class') }}
                         </span>
                     </td>
                     <td class="px-6 py-4">

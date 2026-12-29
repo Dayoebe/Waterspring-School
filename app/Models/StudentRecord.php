@@ -162,12 +162,16 @@ class StudentRecord extends Model
                     ->where('aysr.academic_year_id', '=', $academicYearId);
             });
 
+            // Use the current-year placement when one exists. Only fall back to
+            // the legacy/base class when there is no current-year placement row
+            // at all. An explicit current-year row without a class means the
+            // student is not currently enrolled in an instructional class.
             $query->where(function ($query) use ($instructionalClassIds) {
                 $query->where(function ($q) use ($instructionalClassIds) {
-                    $q->whereNotNull('aysr.my_class_id')
+                    $q->whereNotNull('aysr.student_record_id')
                         ->whereIn('aysr.my_class_id', $instructionalClassIds);
                 })->orWhere(function ($q) use ($instructionalClassIds) {
-                    $q->whereNull('aysr.my_class_id')
+                    $q->whereNull('aysr.student_record_id')
                         ->whereIn('sr.my_class_id', $instructionalClassIds);
                 });
             });
@@ -175,10 +179,10 @@ class StudentRecord extends Model
             if ($classId) {
                 $query->where(function ($query) use ($classId) {
                     $query->where(function ($q) use ($classId) {
-                        $q->whereNotNull('aysr.my_class_id')
+                        $q->whereNotNull('aysr.student_record_id')
                             ->where('aysr.my_class_id', $classId);
                     })->orWhere(function ($q) use ($classId) {
-                        $q->whereNull('aysr.my_class_id')
+                        $q->whereNull('aysr.student_record_id')
                             ->where('sr.my_class_id', $classId);
                     });
                 });
@@ -187,10 +191,10 @@ class StudentRecord extends Model
             if ($sectionId) {
                 $query->where(function ($query) use ($sectionId) {
                     $query->where(function ($q) use ($sectionId) {
-                        $q->whereNotNull('aysr.my_class_id')
+                        $q->whereNotNull('aysr.student_record_id')
                             ->where('aysr.section_id', $sectionId);
                     })->orWhere(function ($q) use ($sectionId) {
-                        $q->whereNull('aysr.my_class_id')
+                        $q->whereNull('aysr.student_record_id')
                             ->where('sr.section_id', $sectionId);
                     });
                 });
